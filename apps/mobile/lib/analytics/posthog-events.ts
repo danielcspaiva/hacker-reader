@@ -67,6 +67,10 @@ export enum AnalyticsEvent {
   // Offline
   OFFLINE_BANNER_SHOWN = "offline_banner_shown",
 
+  // iCloud sync
+  ICLOUD_SYNC_TOGGLED = "icloud_sync_toggled",
+  ICLOUD_SYNC_COMPLETED = "icloud_sync_completed",
+
   // Widget Interactions (iOS only)
   WIDGET_TAPPED = "widget_tapped",
 }

@@ -15,6 +15,7 @@ import { HNAuthProvider, useHNAuth } from "@/contexts/hn-auth-context";
 import { TextSizeProvider } from "@/contexts/text-size-context";
 import { useAppPrefetch } from "@/hooks/use-app-prefetch";
 import { useBookmarkIds } from "@/hooks/use-bookmarks";
+import { useICloudSync } from "@/hooks/use-icloud-sync";
 import { useTheme } from "@/hooks/use-theme";
 import { useWidgetAnalytics } from "@/hooks/use-widget-analytics";
 import { useWidgetSync } from "@/hooks/use-widget-sync";
@@ -87,6 +88,7 @@ function RootLayoutContent() {
   const sheetHeader = useHeaderOptions("sheet");
   useWidgetAnalytics();
   useWidgetSync();
+  useICloudSync();
 
   useAppPrefetch();
   // Keeps the bookmark ids live: the cache persister needs them to know which

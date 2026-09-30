@@ -25,9 +25,11 @@ import { useBlockedUsers } from "@/hooks/use-blocked-users";
 import { useClearBookmarks } from "@/hooks/use-clear-bookmarks";
 import { useExternalLink } from "@/hooks/use-external-link";
 import { useHiddenStories } from "@/hooks/use-hidden-items";
+import { useICloudSyncStatus } from "@/hooks/use-icloud-sync-status";
 import { useMutes } from "@/hooks/use-mutes";
 import { useReadStories } from "@/hooks/use-read-stories";
 import { confirmDestructive } from "@/lib/confirm-destructive";
+import { timeAgoSpoken } from "@/lib/format/time";
 import { hapticNotify, Haptics } from "@/lib/haptics";
 import { queryPersister } from "@/lib/query-cache/persister";
 import { TEXT_SIZE_LABELS, TEXT_SIZES } from "@/lib/text/text-size";
@@ -58,6 +60,7 @@ export default function SettingsScreen() {
   const { blockedUsers } = useBlockedUsers();
   const { mutes } = useMutes();
   const openLink = useExternalLink();
+  const sync = useICloudSyncStatus();
 
   const storeUrl = Platform.select({
     ios: IOS_APP_STORE_URL,
@@ -137,8 +140,30 @@ export default function SettingsScreen() {
 
       <ListSection
         title="Data"
-        footer="Clearing the cache removes the saved offline copies of stories and comments and reloads them from Hacker News. Bookmarks are kept."
+        footer={`${Platform.OS === "ios" ? "Bookmarks, read history, mutes and blocked users sync across your devices with iCloud. Nothing is sent to Hacker Reader's servers.\n\n" : ""}Clearing the cache removes the saved offline copies of stories and comments and reloads them from Hacker News. Bookmarks are kept.`}
       >
+        {Platform.OS === "ios" && sync.isLoaded ? (
+          <ListRow
+            leading={<IconTile name="cloud" hue="blue" />}
+            title="iCloud Sync"
+            subtitle={
+              !sync.available
+                ? "iCloud unavailable"
+                : sync.enabled && sync.lastSyncedAt
+                  ? `Last synced ${timeAgoSpoken(sync.lastSyncedAt)}`
+                  : undefined
+            }
+            trailing={
+              <Switch
+                value={sync.available && sync.enabled}
+                disabled={!sync.available}
+                onValueChange={sync.setEnabled}
+                trackColor={{ true: colors.primary }}
+                accessibilityLabel="iCloud Sync"
+              />
+            }
+          />
+        ) : null}
         <ListRow
           leading={<IconTile name="refresh" hue="gray" />}
           title="Clear Cache"

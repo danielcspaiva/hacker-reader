@@ -118,6 +118,18 @@ Each story displays:
 
 ---
 
+## iCloud Sync
+
+Free on every iOS device signed in to iCloud: it runs on the phone and Apple's servers, never ours.
+
+- **What syncs** - bookmarks, mutes, blocked users, hidden stories and read state (only the 500 most recent entries)
+- **How** - each collection is a last-writer-wins document in iCloud key-value storage (`NSUbiquitousKeyValueStore`), with tombstones so deletions propagate and a size budget far below the 1 MB limits; a local "last synced" state per collection detects deletions
+- **When** - on launch, on foreground, about 2 seconds after a local change, and when another device changes iCloud
+- **Settings** - Data section: an "iCloud Sync" switch (on by default when iCloud is available), "iCloud unavailable" when signed out, and a last-synced time; the Bookmarks widget refreshes after a sync changes bookmarks
+- **Not on** Android or web (the switch is hidden)
+
+---
+
 ## Authentication & User Actions
 
 > **Note**: Authentication is currently mobile-only. Web app remains read-only.
