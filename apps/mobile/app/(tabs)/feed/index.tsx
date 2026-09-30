@@ -8,6 +8,7 @@ import type { HeaderBarButtonItem } from "react-native-screens";
 import { ErrorState } from "@/components/error-state";
 import { useSplitHeaderOptions } from "@/components/navigation/header-options";
 import { toolbarIcon } from "@/components/navigation/toolbar-icon";
+import { OfflineBanner } from "@/components/offline-banner";
 import { StoryCard } from "@/components/story-card";
 import { StoryCardSkeleton } from "@/components/story-card-skeleton";
 import { StorySplitView } from "@/components/story/story-split-view";
@@ -17,6 +18,7 @@ import { useFeedCategory } from "@/contexts/feed-category-context";
 import { useAnalytics } from "@/hooks/use-analytics";
 import { useBlockedUsers } from "@/hooks/use-blocked-users";
 import { useHiddenStories } from "@/hooks/use-hidden-items";
+import { useIsOffline } from "@/hooks/use-is-offline";
 import { useMutes } from "@/hooks/use-mutes";
 import {
   usePrefetchVisibleStories,
@@ -38,12 +40,14 @@ export default function FeedScreen() {
   const { isHidden } = useHiddenStories();
   const { isBlocked } = useBlockedUsers();
   const { isMuted } = useMutes();
+  const isOffline = useIsOffline();
 
   const {
     data,
     isPending,
     isError,
     isRefetching,
+    fetchStatus,
     refetch,
     fetchNextPage,
     hasNextPage,
@@ -57,6 +61,9 @@ export default function FeedScreen() {
       (!story.by || !isBlocked(story.by)) &&
       !isMuted(story)
   );
+
+  // Offline with nothing saved the fetch just waits; show that, not a skeleton.
+  const isWaitingOffline = isPending && fetchStatus === "paused";
 
   const listRef = useRef<FlashListRef<HNItem>>(null);
   const prefetchVisibleStories = usePrefetchVisibleStories(visibleStoryId);
@@ -225,7 +232,7 @@ export default function FeedScreen() {
           listRef={listRef}
           {...prefetchVisibleStories}
           data={stories}
-          isLoading={isPending}
+          isLoading={isPending && !isWaitingOffline}
           skeleton={<StoryCardSkeleton />}
           skeletonCount={8}
           renderItem={({ item, index }) => (
@@ -233,6 +240,9 @@ export default function FeedScreen() {
           )}
           keyExtractor={(item) => item.id.toString()}
           scrollToOverflowEnabled
+          ListHeaderComponent={
+            isOffline && allStories.length > 0 ? <OfflineBanner /> : undefined
+          }
           onScroll={(event) => {
             restingTop.current = Math.min(
               restingTop.current,
@@ -251,9 +261,11 @@ export default function FeedScreen() {
           isLoadingMore={isFetchingNextPage}
           onEndReachedThreshold={0.3}
           empty={
-            isError ? (
+            isError || isWaitingOffline ? (
               <ErrorState
-                title="Couldn't load stories"
+                title={
+                  isWaitingOffline ? "You're offline" : "Couldn't load stories"
+                }
                 onRetry={() => void refetch()}
               />
             ) : (

@@ -18,6 +18,7 @@ import {
   visibleStoryId,
 } from "@/hooks/use-prefetch-visible-stories";
 import { useWideLayout } from "@/hooks/use-wide-layout";
+import { useOfflineBookmarks } from "@/hooks/use-offline-bookmarks";
 import { confirmDestructive } from "@/lib/confirm-destructive";
 import { type HNItem } from "@/lib/hn";
 
@@ -30,6 +31,7 @@ export default function BookmarksScreen() {
     isRefetching,
   } = useBookmarks();
   const { bookmarkCount, isClearing, clearAll } = useClearBookmarks();
+  useOfflineBookmarks();
   const listRef = useRef<FlashListRef<HNItem>>(null);
   const prefetchVisibleStories = usePrefetchVisibleStories(visibleStoryId);
   const previousCountRef = useRef(stories.length);
