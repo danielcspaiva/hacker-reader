@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { Platform } from "react-native";
+import { Platform, Switch } from "react-native";
 
 import {
   ListRow,
@@ -28,6 +28,7 @@ import { useHiddenStories } from "@/hooks/use-hidden-items";
 import { useICloudSyncStatus } from "@/hooks/use-icloud-sync-status";
 import { useMutes } from "@/hooks/use-mutes";
 import { useReadStories } from "@/hooks/use-read-stories";
+import { useTheme } from "@/hooks/use-theme";
 import { confirmDestructive } from "@/lib/confirm-destructive";
 import { timeAgoSpoken } from "@/lib/format/time";
 import { hapticNotify, Haptics } from "@/lib/haptics";
@@ -60,6 +61,7 @@ export default function SettingsScreen() {
   const { blockedUsers } = useBlockedUsers();
   const { mutes } = useMutes();
   const openLink = useExternalLink();
+  const { colors } = useTheme();
   const sync = useICloudSyncStatus();
 
   const storeUrl = Platform.select({

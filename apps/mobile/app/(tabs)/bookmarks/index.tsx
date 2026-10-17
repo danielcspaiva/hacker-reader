@@ -13,12 +13,12 @@ import { StorySplitView } from "@/components/story/story-split-view";
 import { EmptyState, ICON_GLYPHS, ListScreen } from "@/components/ui";
 import { useBookmarks } from "@/hooks/use-bookmarks";
 import { useClearBookmarks } from "@/hooks/use-clear-bookmarks";
+import { useOfflineBookmarks } from "@/hooks/use-offline-bookmarks";
 import {
   usePrefetchVisibleStories,
   visibleStoryId,
 } from "@/hooks/use-prefetch-visible-stories";
 import { useWideLayout } from "@/hooks/use-wide-layout";
-import { useOfflineBookmarks } from "@/hooks/use-offline-bookmarks";
 import { confirmDestructive } from "@/lib/confirm-destructive";
 import { type HNItem } from "@/lib/hn";
 

@@ -83,6 +83,7 @@ export const ICON_GLYPHS = {
     ios: "doc.text.magnifyingglass",
     android: "search_off",
   },
+  cloud: { ios: "icloud", android: "cloud" },
 } as const satisfies Record<string, GlyphName>;
 
 export type IconName = keyof typeof ICON_GLYPHS;
