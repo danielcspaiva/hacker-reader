@@ -13,6 +13,7 @@
 		3E461D99554A48A4959DE609 /* SplashScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */; };
 		448719693AC54CA2A631CE9F /* ExpoWidgetsTarget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 8B1CC0F69AB247A6ADE54C52 /* ExpoWidgetsTarget.appex */; };
 		7CFF8810E4CE42C5BB2FA927 /* index.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CEF007696FC4B63B59ED0B0 /* index.swift */; };
+		A3B985FE9B1C9095BDD87114 /* HNBookmarksWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11A2E85E661ADEB60D7FA43C /* HNBookmarksWidget.swift */; };
 		B3F92D698DB1E37ED9AD4247 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = CF51A5278A0FAD3221C98B6F /* PrivacyInfo.xcprivacy */; };
 		BB2F792D24A3F905000567C9 /* Expo.plist in Resources */ = {isa = PBXBuildFile; fileRef = BB2F792C24A3F905000567C9 /* Expo.plist */; };
 		CDCF08BA7D754D2C7C491E7B /* ExpoModulesProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E3C1EDD02EBDCFB9A95CD2 /* ExpoModulesProvider.swift */; };
@@ -49,6 +50,7 @@
 
 /* Begin PBXFileReference section */
 		0396E544301D159B0FCCBEC2 /* ExpoModulesProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ExpoModulesProvider.swift; path = "Pods/Target Support Files/Pods-ExpoWidgetsTarget/ExpoModulesProvider.swift"; sourceTree = "<group>"; };
+		11A2E85E661ADEB60D7FA43C /* HNBookmarksWidget.swift */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = sourcecode.swift; name = HNBookmarksWidget.swift; path = HNBookmarksWidget.swift; sourceTree = "<group>"; };
 		13B07F961A680F5B00A75B9A /* HackerReader.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HackerReader.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = HackerReader/Images.xcassets; sourceTree = "<group>"; };
 		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = HackerReader/Info.plist; sourceTree = "<group>"; };
@@ -198,6 +200,7 @@
 				A1F8A8B43290486AB127A4CB /* ExpoWidgetsLayoutRegistry.config.json */,
 				5CEF007696FC4B63B59ED0B0 /* index.swift */,
 				CE5A7427C4C842179A747E0F /* HNTopStoriesWidget.swift */,
+				11A2E85E661ADEB60D7FA43C /* HNBookmarksWidget.swift */,
 			);
 			name = ExpoWidgetsTarget;
 			path = ExpoWidgetsTarget;
@@ -583,6 +586,7 @@
 			files = (
 				7CFF8810E4CE42C5BB2FA927 /* index.swift in Sources */,
 				E092C96F8FB44D2A8C0647CF /* HNTopStoriesWidget.swift in Sources */,
+				A3B985FE9B1C9095BDD87114 /* HNBookmarksWidget.swift in Sources */,
 				0A83815D07AEBEDCEE0734C2 /* ExpoModulesProvider.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

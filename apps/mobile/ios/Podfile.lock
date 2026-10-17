@@ -186,6 +186,8 @@ PODS:
     - ExpoModulesJSI
     - ExpoModulesWorklets
     - RNWorklets
+  - ExpoNetwork (58.0.2):
+    - ExpoModulesCore
   - ExpoRouter (58.0.9):
     - ExpoModulesCore
     - RNScreens
@@ -223,6 +225,8 @@ PODS:
   - hermes-engine (260318099.0.3):
     - hermes-engine/Pre-built (= 260318099.0.3)
   - hermes-engine/Pre-built (260318099.0.3)
+  - ICloudKV (1.0.0):
+    - ExpoModulesCore
   - PostHog (3.58.3)
   - posthog-react-native-session-replay (1.6.0):
     - hermes-engine
@@ -2449,6 +2453,7 @@ DEPENDENCIES:
   - ExpoModulesJSI (from `../../../node_modules/expo-modules-jsi/apple`)
   - ExpoModulesWorklets (from `../../../node_modules/expo-modules-core/ExpoModulesWorklets.podspec`)
   - ExpoModulesWorkletsAdapter (from `../../../node_modules/expo-modules-core`)
+  - ExpoNetwork (from `../../../node_modules/expo-network/ios`)
   - ExpoRouter (from `../../../node_modules/expo-router/ios`)
   - ExpoSecureStore (from `../../../node_modules/expo-secure-store/ios`)
   - ExpoSharing (from `../../../node_modules/expo-sharing/ios`)
@@ -2465,6 +2470,7 @@ DEPENDENCIES:
   - fmt (from `build/rndeps-facades/fmt`)
   - glog (from `build/rndeps-facades/glog`)
   - hermes-engine (from `../../../node_modules/react-native/sdks/hermes-engine/hermes-engine.podspec`)
+  - ICloudKV (from `../modules/icloud-kv/ios`)
   - posthog-react-native-session-replay (from `../../../node_modules/posthog-react-native-session-replay`)
   - RCT-Folly (from `build/rndeps-facades/RCT-Folly`)
   - RCTDeprecation (from `build/rncore-facades/RCTDeprecation`)
@@ -2616,6 +2622,8 @@ EXTERNAL SOURCES:
     :podspec: "../../../node_modules/expo-modules-core/ExpoModulesWorklets.podspec"
   ExpoModulesWorkletsAdapter:
     :path: "../../../node_modules/expo-modules-core"
+  ExpoNetwork:
+    :path: "../../../node_modules/expo-network/ios"
   ExpoRouter:
     :path: "../../../node_modules/expo-router/ios"
   ExpoSecureStore:
@@ -2649,6 +2657,8 @@ EXTERNAL SOURCES:
   hermes-engine:
     :podspec: "../../../node_modules/react-native/sdks/hermes-engine/hermes-engine.podspec"
     :tag: hermes-v260318099.0.2
+  ICloudKV:
+    :path: "../modules/icloud-kv/ios"
   posthog-react-native-session-replay:
     :path: "../../../node_modules/posthog-react-native-session-replay"
   RCT-Folly:
@@ -2854,10 +2864,11 @@ SPEC CHECKSUMS:
   ExpoLinking: dbbbf861b46f63b7218807fbe20763535aa8649d
   ExpoLocalization: e07616520c57981a663af4aa8aa9fc722ef784f3
   ExpoLogBox: b05bcc6d0bba1e823e23106da8d315a5910b9ec5
-  ExpoModulesCore: 4cfe5de9feb278e96bc09488abdcf294e15200f4
+  ExpoModulesCore: 8e0ac959b3807c28f83e6e7f3ea8733e3d724a25
   ExpoModulesJSI: 6760431ff15112a98dd7d05b13eb01d535427b21
   ExpoModulesWorklets: 5c06ba01a85b59ad8a45dbe68c09b3b4660177f0
   ExpoModulesWorkletsAdapter: c8c5f2f1a6c3dd558ea8791497b24c2408c12052
+  ExpoNetwork: e8155d56e8b28a382f3fd222d55cf2927ab347e1
   ExpoRouter: 3334bb7f88a861dd591b3f42b1650912ac80e4dd
   ExpoSecureStore: 5b305232d1425f81bdae0dde50b9a78be5f010bd
   ExpoSharing: 525bd460d08690c61df0176adbc35518b421b470
@@ -2867,13 +2878,14 @@ SPEC CHECKSUMS:
   ExpoSystemUI: e22151bc6f6f321d021ea0026c561db5fea4deef
   ExpoUI: 47ef92310f2236a1b3cb89ee802a1b116cdc6535
   ExpoWebBrowser: cabd0ae603ba8b7f9a08dfcebf3473a8786d9901
-  ExpoWidgets: e23e1bfe531bf0d9536ff7c0742c184facdc8e7f
+  ExpoWidgets: aff2335f0a02f680e81d964962ec2f7d97584aa5
   EXUpdatesInterface: e3e64a7854cc0fc05b3053ba447ea12871acfe19
   fast_float: 7c925d1cebf8328d4018d061f49377e9f887e3b4
   FBLazyVector: 18337987f4182e940ed8b3c3211c2bc634af7b75
   fmt: ba0886e864ebb21d14c98b2e12e164b8002f5b93
   glog: 3cf7cb46f743c4bc758ae3e6d9c15bd1b4cfd6d4
   hermes-engine: 52cd997cb231e896d50708f7f94a2b1372e4f471
+  ICloudKV: f14159e0b3373a186b7c48b0ecfc634e60c73ab1
   PostHog: f6da05611d29a8facb652f7e2ee8389bc3f96b67
   posthog-react-native-session-replay: 5a48b8c605f3fa6bc1da53fb8f5d9d10944bab8c
   RCT-Folly: 82921e585c0400eda46fac1068297aa9dfb035e4
