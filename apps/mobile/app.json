@@ -88,6 +88,7 @@
                     "category": {
                       "title": "Category",
                       "type": "enum",
+                      "dynamic": true,
                       "values": [
                         { "name": "Top", "value": "top" },
                         { "name": "Best", "value": "best" },

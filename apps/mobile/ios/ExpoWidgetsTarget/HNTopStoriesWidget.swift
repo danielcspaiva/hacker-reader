@@ -9,32 +9,43 @@ struct HNTopStoriesWidgetConfigurationAppIntent: WidgetConfigurationIntent {
   static var title: LocalizedStringResource = "Stories Configuration"
   static var description: LocalizedStringResource = "Choose which Hacker News stories to show"
 
-  @Parameter(title: "Category", default: HNTopStoriesWidgetCategoryEnum.top)
-  var category: HNTopStoriesWidgetCategoryEnum
+  @Parameter(title: "Category", optionsProvider: HNTopStoriesWidgetCategoryOptionsProvider())
+  var category: String?
 
   func perform() async throws -> some IntentResult {
     return .result()
   }
 }
 
-enum HNTopStoriesWidgetCategoryEnum: String, CaseIterable, AppEnum {
-  case top
-  case best
-  case new
-  case ask
-  case show
-  case jobs
+struct HNTopStoriesWidgetCategoryOptionsProvider: DynamicOptionsProvider {
+  func results() async throws -> IntentItemCollection<String> {
+    let options = widgetConfigurationOptions(
+      name: "HNTopStoriesWidget",
+      parameter: "category",
+      fallback: [
+        WidgetConfigurationOption(name: "Top", value: "top"),
+        WidgetConfigurationOption(name: "Best", value: "best"),
+        WidgetConfigurationOption(name: "New", value: "new"),
+        WidgetConfigurationOption(name: "Ask HN", value: "ask"),
+        WidgetConfigurationOption(name: "Show HN", value: "show"),
+        WidgetConfigurationOption(name: "Jobs", value: "jobs")
+      ]
+    )
 
-  static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Category")
+    return IntentItemCollection(sections: [
+      IntentItemSection(items: options.map { option in
+        IntentItem(
+          option.value,
+          title: LocalizedStringResource(stringLiteral: option.name),
+          subtitle: option.subtitle.map { LocalizedStringResource(stringLiteral: $0) }
+        )
+      })
+    ])
+  }
 
-  static var caseDisplayRepresentations: [HNTopStoriesWidgetCategoryEnum: DisplayRepresentation] = [
-    .top: DisplayRepresentation(title: "Top"),
-    .best: DisplayRepresentation(title: "Best"),
-    .new: DisplayRepresentation(title: "New"),
-    .ask: DisplayRepresentation(title: "Ask HN"),
-    .show: DisplayRepresentation(title: "Show HN"),
-    .jobs: DisplayRepresentation(title: "Jobs")
-  ]
+  func defaultResult() async -> String? {
+    return "top"
+  }
 }
 
 @available(iOS 17.0, *)
@@ -98,7 +109,7 @@ struct HNTopStoriesWidgetEntryView: View {
     var env: [String: Any] = getWidgetEnvironment(environment: environment)
     env["timestamp"] = Int(entry.date.timeIntervalSince1970 * 1000)
     env["configuration"] = [
-        "category": entry.configuration.category.rawValue
+        "category": entry.configuration.category
     ]
     return env
   }
