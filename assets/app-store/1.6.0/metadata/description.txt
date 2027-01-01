@@ -45,7 +45,7 @@ PROFILES AND SEARCH
 • Search stories or comments, by relevance or newest, with a date range, a minimum score, and author:name
 
 HOME SCREEN AND LOCK SCREEN WIDGETS
-• Stories widget: Small shows the top story, Medium the top 2, Large the top 7
+• Stories widget: Small shows the top story, Medium the top 3, Large the top 7
 • Choose the feed for each Stories widget: Top, Best, New, Ask, Show or Jobs (iOS 17 or later)
 • A Lock Screen widget with the top 3 headlines (iOS 17 or later)
 • Bookmarks widget with the stories you saved most recently

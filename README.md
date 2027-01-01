@@ -124,7 +124,7 @@ pnpm web       # smoke-test the marketing site
 - **Features**: FlashList-driven feeds, story detail screens, bookmarks, search, and threaded comments with full posting and deletion capabilities
 - **Authentication**: Secure HN account login via a native login form with vote/comment/delete capabilities
 - **Theming**: System-aware light/dark themes on warm solid surfaces with a persisted preference; native iOS 26 chrome for headers and tabs (see `apps/mobile/docs/design-language.md`)
-- **Home Screen Widgets**: Small (1 story), medium (2), large (7) and lock screen widgets, deep linking to stories, refreshed by the app and by a self-refreshing timeline provider
+- **Home Screen Widgets**: Small (1 story), medium (3), large (7) and lock screen widgets, deep linking to stories, refreshed by the app and by a self-refreshing timeline provider
 
 **Core Libraries** (`apps/mobile/lib/hn/`, `lib/link-preview/`, `lib/format/`, `lib/html/`):
 

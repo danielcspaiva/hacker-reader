@@ -120,6 +120,8 @@ function RootLayoutContent() {
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: colors.background },
+          // iOS asks the screen, not <StatusBar>, and re-asks when this changes.
+          statusBarStyle: scheme === "dark" ? "light" : "dark",
         }}
       >
         <Stack.Screen name="(tabs)" options={{ title: "Hacker Reader" }} />

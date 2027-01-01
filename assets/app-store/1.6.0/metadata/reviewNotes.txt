@@ -55,7 +55,7 @@ For 10-12 use a recent Top or New story. HN blocks votes on job posts, and comme
 TESTING iOS WIDGETS
 Open the app once first. Before that, widgets may show a prompt to open Hacker Reader.
 14. Home Screen: add the HN Stories widget (iOS 17 or later).
-- Small: the top story. Medium: two stories. Large: seven. Tap a row to open that story.
+- Small: the top story. Medium: three stories. Large: seven. Tap a row to open that story.
 - Touch and hold the widget > Edit Widget > Category to choose the feed.
 - Add the HN Bookmarks widget: Medium or Large, showing the latest bookmarks.
 15. Lock Screen: the widget shows the top three headlines.
