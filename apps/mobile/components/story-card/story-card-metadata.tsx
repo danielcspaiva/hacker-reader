@@ -1,6 +1,7 @@
 import { StyleSheet, View } from "react-native";
 
 import { Badge, Icon, Text } from "@/components/ui";
+import { useIsLargeText } from "@/hooks/use-is-large-text";
 import { useTheme } from "@/hooks/use-theme";
 import { timeAgo } from "@/lib/format/time";
 import type { HNItem } from "@/lib/hn";
@@ -19,11 +20,12 @@ export function StoryCardMetadata({
   newComments = 0,
 }: StoryCardMetadataProps) {
   const { colors } = useTheme();
+  const isLargeText = useIsLargeText();
   const comments = story.descendants || 0;
   const points = story.score ?? 0;
 
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, isLargeText && styles.wrap]}>
       <View
         style={styles.stats}
         accessible
@@ -60,10 +62,22 @@ export function StoryCardMetadata({
           ) : null}
         </View>
       </View>
-      <Text variant="caption" tone="muted" numberOfLines={1} style={styles.by}>
-        {story.by ? `${story.by} · ` : ""}
-        {timeAgo(story.time || 0)}
-      </Text>
+      <View style={styles.byline}>
+        {story.by ? (
+          <Text
+            variant="caption"
+            tone="muted"
+            numberOfLines={1}
+            style={styles.by}
+          >
+            {story.by}
+          </Text>
+        ) : null}
+        <Text variant="caption" tone="muted" numberOfLines={1}>
+          {story.by ? " · " : ""}
+          {timeAgo(story.time || 0)}
+        </Text>
+      </View>
     </View>
   );
 }
@@ -73,8 +87,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: 12,
+  },
+  wrap: {
     flexWrap: "wrap",
-    columnGap: 12,
+    rowGap: 0,
   },
   stats: {
     flexDirection: "row",
@@ -85,6 +102,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
+  },
+  // The author truncates before the age does.
+  byline: {
+    flexShrink: 1,
+    flexDirection: "row",
   },
   by: {
     flexShrink: 1,

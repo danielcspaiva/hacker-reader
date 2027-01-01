@@ -77,14 +77,7 @@ export function DetailColumn({
   );
   menuItems.push({ type: "submenu", displayInline: true, items: moderation });
 
-  // UIKit lays trailing items out from the edge inwards, so "more" comes first.
   const headerRightItems: HeaderBarButtonItem[] = [
-    {
-      type: "menu",
-      icon: { type: "sfSymbol", name: ICON_GLYPHS.more.ios },
-      accessibilityLabel: "More actions",
-      menu: { items: menuItems },
-    },
     {
       type: "button",
       icon: {
@@ -95,6 +88,12 @@ export function DetailColumn({
       accessibilityLabel: isBookmarked ? "Remove bookmark" : "Bookmark",
       onPress: actions.handleBookmark,
     },
+    {
+      type: "menu",
+      icon: { type: "sfSymbol", name: ICON_GLYPHS.more.ios },
+      accessibilityLabel: "More actions",
+      menu: { items: menuItems },
+    },
   ];
 
   return (
@@ -104,6 +103,14 @@ export function DetailColumn({
         gestureEnabled={false}
         screenId="detail-column"
         stackAnimation="none"
+        // The bar has no title, so without this UIKit only blurs behind its
+        // buttons and comments run through the status bar.
+        scrollEdgeEffects={{
+          top: "hard",
+          bottom: "automatic",
+          left: "automatic",
+          right: "automatic",
+        }}
         style={[styles.fill, { backgroundColor: colors.background }]}
         contentStyle={{ backgroundColor: colors.background }}
         headerConfig={{

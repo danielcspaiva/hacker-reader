@@ -1,11 +1,12 @@
 import { Image } from "expo-image";
 import { Link } from "expo-router";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { LinkCard } from "@/components/link-card";
 import { LinkPreview } from "@/components/link-preview";
 import { Card, ICON_GLYPHS, Icon, Text } from "@/components/ui";
 import { useStorySelection } from "@/contexts/story-selection-context";
+import { useIsLargeText } from "@/hooks/use-is-large-text";
 import { useStoryActions } from "@/hooks/use-story-actions";
 import { useTheme } from "@/hooks/use-theme";
 import { timeAgoSpoken } from "@/lib/format/time";
@@ -21,8 +22,6 @@ export interface StoryCardProps {
   rank?: number;
 }
 
-/** Above every standard size, at the first accessibility text size. */
-const LARGE_TEXT_SCALE = 1.5;
 /** Width of the flush image panel on the card's right edge. */
 const THUMBNAIL_WIDTH = 104;
 // The text column's padding; the image panel uses the same inset so it sits in
@@ -60,7 +59,7 @@ export function StoryCard({ story, rank }: StoryCardProps) {
   const selection = useStorySelection();
   const isSelected = selection?.selectedId === story.id;
   // At accessibility text sizes the title needs the thumbnail's width.
-  const isLargeText = useWindowDimensions().fontScale >= LARGE_TEXT_SCALE;
+  const isLargeText = useIsLargeText();
   const { isBookmarked, readEntry } = actions;
   const isRead = readEntry !== undefined;
   const domain = getDomain(story.url);
