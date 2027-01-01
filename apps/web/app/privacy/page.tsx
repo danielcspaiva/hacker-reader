@@ -54,7 +54,7 @@ export default function PrivacyPage() {
           Privacy Policy
         </h1>
         <p className="mt-3 text-muted-foreground">
-          Last updated: September 29, 2026
+          Last updated: December 31, 2026
         </p>
 
         <div className="mt-12 space-y-5">
@@ -149,12 +149,29 @@ export default function PrivacyPage() {
             <List
               items={[
                 "Your Hacker News session cookie, stored in the iOS Keychain until you sign out",
-                "Bookmarks, hidden stories, blocked users, votes, recent searches and settings, stored in the app's local storage",
+                "Which stories you upvoted, recent searches and settings, stored in the app's local storage",
+                "Saved copies of feeds and story threads, so you can read them offline. Clear Cache in Settings removes them",
+                "Bookmarks, read history, muted words and sites, blocked users and hidden stories, which also sync through iCloud as described below",
               ]}
             />
             <p>
-              Deleting the app removes all of it. Signing out removes the
-              session cookie.
+              Deleting the app removes the data kept on the device. Signing out
+              removes the session cookie.
+            </p>
+          </Block>
+
+          <Block title="In your own iCloud">
+            <p>
+              From version 1.6, if you are signed in to iCloud, bookmarks, read
+              history (the 500 most recent stories), muted words and sites,
+              blocked users and hidden stories sync between your devices through
+              iCloud key-value storage. The data goes to your own Apple account.
+              It is never sent to us and we cannot see it.
+            </p>
+            <p>
+              Sync is on by default. Turn it off in Settings, Data, iCloud Sync.
+              Turning it off, or deleting the app, does not delete the copy
+              already in your iCloud.
             </p>
           </Block>
 
@@ -187,6 +204,9 @@ export default function PrivacyPage() {
                 <>
                   <strong>Story websites</strong> are contacted directly to load
                   link previews and when you open an article.
+                </>,
+                <>
+                  <strong>Apple iCloud</strong> for the sync described above.
                 </>,
                 <>
                   <strong>PostHog</strong> and <strong>Sentry</strong> as
@@ -222,8 +242,12 @@ export default function PrivacyPage() {
               it, or object to its use. Because the data isn&apos;t linked to
               your identity, send us the details you can (such as roughly when
               you used the app) and we&apos;ll do our best to find and delete
-              it. The app doesn&apos;t have an in-app switch to turn analytics
-              off yet.
+              it.
+            </p>
+            <p>
+              From version 1.6 you can turn off usage analytics and session
+              replay in Settings, Privacy, Share Usage Data. Crash reports are
+              still sent.
             </p>
           </Block>
 

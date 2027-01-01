@@ -7,7 +7,7 @@ import { ThemeProvider } from "./theme-provider";
 export const metadata: Metadata = {
   title: "Hacker Reader - Hacker News, like it deserves",
   description:
-    "A calm, native Hacker News reader for iPhone: white cards on warm grey and a warm charcoal Dark Mode, serif story pages, easy-to-follow threads, and Home and Lock Screen widgets. Free and open source.",
+    "A calm, native Hacker News reader for iPhone and iPad: white cards on warm grey and a warm charcoal Dark Mode, serif story pages, easy-to-follow threads, and Home and Lock Screen widgets. Free and open source.",
   keywords: [
     "Hacker News",
     "Hacker Reader",
@@ -20,6 +20,7 @@ export const metadata: Metadata = {
     "programming",
     "iOS",
     "iPhone",
+    "iPad",
     "widgets",
   ],
   authors: [{ name: "Daniel Paiva", url: "https://dcsp.dev/en" }],
@@ -29,7 +30,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Hacker Reader - Hacker News, like it deserves",
     description:
-      "A calm, native Hacker News reader for iPhone, with serif story pages, easy-to-follow threads and widgets. Free and open source.",
+      "A calm, native Hacker News reader for iPhone and iPad, with serif story pages, easy-to-follow threads and widgets. Free and open source.",
     type: "website",
     siteName: "Hacker Reader",
     locale: "en_US",
@@ -38,19 +39,18 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Hacker Reader - Hacker News, like it deserves",
     description:
-      "A calm, native Hacker News reader for iPhone, with serif story pages, easy-to-follow threads and widgets. Free and open source.",
+      "A calm, native Hacker News reader for iPhone and iPad, with serif story pages, easy-to-follow threads and widgets. Free and open source.",
     creator: "@hackerreader",
   },
   icons: {
-    icon: "/ios-light.png",
-    apple: "/ios-light.png",
+    icon: "/favicon.png",
+    apple: "/apple-touch-icon.png",
   },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
 };
 
 export default function RootLayout({
