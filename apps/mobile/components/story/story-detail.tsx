@@ -5,12 +5,16 @@ import { useEffect, useRef, useState } from "react";
 import { useHeaderOverlapInset } from "@/components/navigation/large-title-stack";
 import { OfflineBanner } from "@/components/offline-banner";
 import { CommentItem } from "@/components/story/comment-item";
+import { DetailColumn } from "@/components/story/detail-column";
 import {
   StoryCommentInput,
   type Composer,
 } from "@/components/story/story-comment-input";
 import { StoryHeader } from "@/components/story/story-header";
-import { StoryToolbar } from "@/components/story/story-toolbar";
+import {
+  StoryToolbar,
+  type StoryToolbarProps,
+} from "@/components/story/story-toolbar";
 import { ThreadControls } from "@/components/story/thread-controls";
 import {
   EmptyState,
@@ -45,6 +49,7 @@ import {
   hasThreadsToJump,
   nextTopLevelIndex,
   previousTopLevelIndex,
+  rowAtLine,
 } from "@/lib/text/thread-nav";
 
 interface StoryDetailProps {
@@ -53,7 +58,7 @@ interface StoryDetailProps {
   commentId?: string;
   /** Inside a peek preview: no header toolbar, no view tracking. */
   isInsidePreview: boolean;
-  /** In the split view's detail pane: the feed owns the header and toolbar. */
+  /** In the split view's detail pane: no window header, the pane draws its own. */
   embedded?: boolean;
   onRefresh: () => void;
   isRefreshing: boolean;
@@ -70,7 +75,7 @@ export function StoryDetail({
 }: StoryDetailProps) {
   const listRef = useRef<FlashListRef<FlatComment>>(null);
   const headerInset = useHeaderOverlapInset();
-  const scrollOffset = embedded ? 8 : headerInset + 8;
+  const scrollOffset = headerInset + 8;
   const bottomInset = useScreenBottomInset();
   const readableGutter = useReadableGutter(0);
   const analytics = useAnalytics();
@@ -84,8 +89,8 @@ export function StoryDetail({
   const [titleInHeader, setTitleInHeader] = useState(false);
   const previousVisit = useStoryVisit(story, isInsidePreview);
   const lastNewCommentId = useRef<number | null>(null);
-  // First comment row on screen, from the list's viewability callback (-1: none).
-  const firstVisibleRow = useRef(-1);
+  // Row a thread jump is still scrolling to, so quick repeated taps move on.
+  const jumpingTo = useRef<number | undefined>(undefined);
   const [composer, setComposer] = useState<Composer | null>(null);
   const openCommentActions = useCommentActions({
     storyId: story.id,
@@ -146,16 +151,33 @@ export function StoryDetail({
   const depths = flatComments.map((item) => item.depth);
 
   const jumpToThread = (direction: "next" | "previous") => {
-    // While the hero title is still on screen we are at the top of the page,
-    // even though the first comment row already counts as visible.
-    const current = titleInHeader ? firstVisibleRow.current : -1;
+    const list = listRef.current;
+    if (!list) return;
+    // Where a jump parks a row's top edge, plus a point for rounding.
+    const line =
+      list.getAbsoluteLastScrollOffset() -
+      list.getFirstItemOffset() +
+      scrollOffset +
+      1;
+    const current =
+      jumpingTo.current ??
+      rowAtLine(depths.length, line, (index) => list.getLayout(index)?.y);
     const target =
       direction === "next"
         ? nextTopLevelIndex(depths, current)
         : previousTopLevelIndex(depths, current);
-    if (target !== undefined) {
-      scrollToCommentRow(listRef, target, scrollOffset);
-    }
+    if (target === undefined) return;
+    jumpingTo.current = target;
+    void list
+      .scrollToIndex({
+        index: target,
+        animated: true,
+        viewPosition: 0,
+        viewOffset: -scrollOffset,
+      })
+      .then(() => {
+        if (jumpingTo.current === target) jumpingTo.current = undefined;
+      });
   };
 
   const collapseAllThreads = () =>
@@ -183,22 +205,24 @@ export function StoryDetail({
     });
   };
 
-  return (
+  const toolbar: StoryToolbarProps = {
+    story,
+    actions,
+    hasThreads: story.comments.some(
+      (comment) => (comment.children?.length ?? 0) > 0
+    ),
+    onCollapseAll: collapseAllThreads,
+    onExpandAll: expandAllThreads,
+  };
+
+  const content = (
     <>
       {isInsidePreview || embedded ? null : (
         <>
           <Stack.Screen
             options={{ title: titleInHeader ? (story.title ?? "") : "" }}
           />
-          <StoryToolbar
-            story={story}
-            actions={actions}
-            hasThreads={story.comments.some(
-              (comment) => (comment.children?.length ?? 0) > 0
-            )}
-            onCollapseAll={collapseAllThreads}
-            onExpandAll={expandAllThreads}
-          />
+          <StoryToolbar {...toolbar} />
         </>
       )}
       <FlashList
@@ -244,20 +268,12 @@ export function StoryDetail({
         contentInsetAdjustmentBehavior="automatic"
         scrollEventThrottle={16}
         onScroll={(e) => {
-          if (isInsidePreview) return;
+          if (isInsidePreview || embedded) return;
           // contentOffset.y is negative by the inset while adjusted, so the
           // title is under the bar once y passes its bottom edge minus that.
           const y = e.nativeEvent.contentOffset.y;
           const past = y + headerInset > titleBottom.current;
           if (past !== titleInHeader) setTitleInHeader(past);
-        }}
-        onViewableItemsChanged={({ viewableItems }) => {
-          firstVisibleRow.current = viewableItems.reduce(
-            (first, token) => Math.min(first, token.index ?? first),
-            Infinity
-          );
-          if (firstVisibleRow.current === Infinity)
-            firstVisibleRow.current = -1;
         }}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
@@ -296,5 +312,11 @@ export function StoryDetail({
         onClose={() => setComposer(null)}
       />
     </>
+  );
+
+  return embedded ? (
+    <DetailColumn {...toolbar}>{content}</DetailColumn>
+  ) : (
+    content
   );
 }

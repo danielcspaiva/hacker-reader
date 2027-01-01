@@ -212,6 +212,7 @@ const styles = StyleSheet.create({
   },
   stats: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     gap: 16,
   },

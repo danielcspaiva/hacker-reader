@@ -2,7 +2,7 @@ import type { FlashListRef } from "@shopify/flash-list";
 import { Image } from "expo-image";
 import { Stack, useRouter } from "expo-router";
 import { useEffect, useRef } from "react";
-import { Platform } from "react-native";
+import { Platform, useWindowDimensions } from "react-native";
 import type { HeaderBarButtonItem } from "react-native-screens";
 
 import { ErrorState } from "@/components/error-state";
@@ -24,13 +24,20 @@ import {
   usePrefetchVisibleStories,
   visibleStoryId,
 } from "@/hooks/use-prefetch-visible-stories";
+import { usePullToRefresh } from "@/hooks/use-pull-to-refresh";
 import { useStories } from "@/hooks/use-stories";
 import { useWideLayout } from "@/hooks/use-wide-layout";
 import { AnalyticsEvent } from "@/lib/analytics/posthog-events";
 import { AnalyticsProperty } from "@/lib/analytics/posthog-properties";
 import { yesterdayDay } from "@/lib/format/day";
 import { hapticSelection } from "@/lib/haptics";
-import { STORY_CATEGORIES, type HNItem, type StoryCategory } from "@/lib/hn";
+import {
+  dedupeStories,
+  STORY_CATEGORIES,
+  type HNItem,
+  type StoryCategory,
+} from "@/lib/hn";
+import { recordRestingTop, type RestingTop } from "@/lib/layout/resting-top";
 import { syncTopStoriesWidget } from "@/lib/widgets/sync";
 
 export default function FeedScreen() {
@@ -46,7 +53,6 @@ export default function FeedScreen() {
     data,
     isPending,
     isError,
-    isRefetching,
     fetchStatus,
     refetch,
     fetchNextPage,
@@ -54,7 +60,7 @@ export default function FeedScreen() {
     isFetchingNextPage,
   } = useStories(category);
 
-  const allStories = data?.pages.flatMap((page) => page) ?? [];
+  const allStories = dedupeStories(data?.pages.flat() ?? []);
   const stories = allStories.filter(
     (story) =>
       !isHidden(story.id) &&
@@ -68,8 +74,21 @@ export default function FeedScreen() {
   const listRef = useRef<FlashListRef<HNItem>>(null);
   const prefetchVisibleStories = usePrefetchVisibleStories(visibleStoryId);
 
-  // With automatic content insets the resting top is a negative offset.
-  const restingTop = useRef(0);
+  const restingTop = useRef<RestingTop>({ offset: 0, isStale: false });
+  const userScrolled = useRef(false);
+  const { width } = useWindowDimensions();
+  useEffect(() => {
+    restingTop.current = { ...restingTop.current, isStale: true };
+    userScrolled.current = false;
+  }, [width]);
+  const recordOffset = (offset: number) => {
+    restingTop.current = recordRestingTop(restingTop.current, offset);
+  };
+
+  const pullToRefresh = usePullToRefresh(async () => {
+    await refetch();
+    if (category === "top") syncTopStoriesWidget({ force: true });
+  });
 
   const currentPage = useRef(0);
   useEffect(() => {
@@ -92,7 +111,7 @@ export default function FeedScreen() {
     });
     setCategory(newCategory);
     listRef.current?.scrollToOffset({
-      offset: restingTop.current,
+      offset: restingTop.current.offset,
       animated: true,
     });
   };
@@ -243,20 +262,20 @@ export default function FeedScreen() {
           ListHeaderComponent={
             isOffline && allStories.length > 0 ? <OfflineBanner /> : undefined
           }
+          // A drag can overscroll past the resting top, so offsets count only
+          // before the first one and once the list has settled again.
+          onScrollBeginDrag={() => {
+            userScrolled.current = true;
+          }}
           onScroll={(event) => {
-            restingTop.current = Math.min(
-              restingTop.current,
-              event.nativeEvent.contentOffset.y
-            );
+            if (userScrolled.current) return;
+            recordOffset(event.nativeEvent.contentOffset.y);
           }}
-          refreshing={isRefetching}
-          onRefresh={() => {
-            void refetch().then(() => {
-              if (category === "top") {
-                syncTopStoriesWidget({ force: true });
-              }
-            });
+          onMomentumScrollEnd={(event) => {
+            if (pullToRefresh.refreshing) return;
+            recordOffset(event.nativeEvent.contentOffset.y);
           }}
+          {...pullToRefresh}
           onLoadMore={hasNextPage ? () => void fetchNextPage() : undefined}
           isLoadingMore={isFetchingNextPage}
           onEndReachedThreshold={0.3}

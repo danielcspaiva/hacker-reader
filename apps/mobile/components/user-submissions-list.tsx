@@ -1,12 +1,13 @@
 import { Stack } from "expo-router";
-import { useState } from "react";
-import { StyleSheet } from "react-native";
+import { type ReactElement, useState } from "react";
+import { StyleSheet, View } from "react-native";
 
 import { ErrorState } from "@/components/error-state";
 import { StoryCard } from "@/components/story-card";
 import { StoryCardSkeleton } from "@/components/story-card-skeleton";
 import { SubmissionCommentCard } from "@/components/submission-comment-card";
 import {
+  Button,
   Card,
   EmptyState,
   ListScreen,
@@ -19,7 +20,10 @@ import {
   visibleStoryId,
 } from "@/hooks/use-prefetch-visible-stories";
 import { useUser } from "@/hooks/use-user";
-import { useUserSubmissions } from "@/hooks/use-user-submissions";
+import {
+  SUBMISSIONS_PAGE_SIZE,
+  useUserSubmissions,
+} from "@/hooks/use-user-submissions";
 import type { HNItem } from "@/lib/hn";
 
 type SubmissionType = "stories" | "comments";
@@ -39,6 +43,39 @@ function CommentSkeleton() {
   );
 }
 
+/** With more pages left, an empty list only speaks for the items checked. */
+function NoSubmissions({
+  type,
+  checkedCount,
+  loadMore,
+}: {
+  type: SubmissionType;
+  checkedCount: number;
+  loadMore?: ReactElement;
+}) {
+  const icon = type === "stories" ? "document" : "comments";
+  if (loadMore) {
+    return (
+      <EmptyState
+        icon={icon}
+        title={`No ${type} in the latest ${checkedCount} submissions`}
+        action={loadMore}
+      />
+    );
+  }
+  return (
+    <EmptyState
+      icon={icon}
+      title={`No ${type} yet`}
+      message={
+        type === "stories"
+          ? "Stories this user submits will show up here."
+          : "Comments this user posts will show up here."
+      }
+    />
+  );
+}
+
 export function UserSubmissionsList({
   userId,
   title,
@@ -49,26 +86,44 @@ export function UserSubmissionsList({
   const [selectedType, setSelectedType] = useState<SubmissionType>("stories");
   const {
     data: user,
-    isLoading: isLoadingUser,
+    isPending: isUserPending,
     isError: isUserError,
+    fetchStatus: userFetchStatus,
     refetch: refetchUser,
   } = useUser(userId);
   const {
     data: submissions,
     isLoading: isLoadingSubmissions,
-    isPlaceholderData,
     isError: isSubmissionsError,
+    fetchStatus: submissionsFetchStatus,
     refetch: refetchSubmissions,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
   } = useUserSubmissions(user?.submitted);
 
-  const hasSubmissions = (user?.submitted?.length ?? 0) > 0;
+  const isWaitingOffline =
+    (user === undefined && userFetchStatus === "paused") ||
+    (submissions === undefined && submissionsFetchStatus === "paused");
   const isLoading =
-    isLoadingUser ||
-    isLoadingSubmissions ||
-    (hasSubmissions && isPlaceholderData);
+    !isWaitingOffline && (isUserPending || isLoadingSubmissions);
   const prefetchVisibleStories = usePrefetchVisibleStories(visibleStoryId);
   const itemType = selectedType === "stories" ? "story" : "comment";
-  const items = (submissions ?? []).filter((item) => item.type === itemType);
+  const pages = submissions?.pages ?? [];
+  const items = pages.flat().filter((item) => item.type === itemType);
+
+  // A page can hold nothing of the selected type. The next one is then up to
+  // the user: loading on until the list fills could walk thousands of items.
+  const lastPageHasItems =
+    pages[pages.length - 1]?.some((item) => item.type === itemType) ?? false;
+  const loadMoreButton = (
+    <Button
+      label="Load more"
+      variant="secondary"
+      loading={isFetchingNextPage}
+      onPress={() => void fetchNextPage()}
+    />
+  );
 
   const header = (
     <Segmented
@@ -98,26 +153,35 @@ export function UserSubmissionsList({
         keyExtractor={(item) => item.id.toString()}
         getItemType={(item) => item.type}
         ListHeaderComponent={header}
+        onLoadMore={
+          hasNextPage && lastPageHasItems
+            ? () => void fetchNextPage()
+            : undefined
+        }
+        isLoadingMore={isFetchingNextPage && items.length > 0}
+        footer={
+          hasNextPage && !lastPageHasItems && items.length > 0 ? (
+            <View style={styles.loadMore}>{loadMoreButton}</View>
+          ) : undefined
+        }
         empty={
-          isUserError || isSubmissionsError ? (
+          isUserError || isSubmissionsError || isWaitingOffline ? (
             <ErrorState
-              title="Couldn't load submissions"
+              title={
+                isWaitingOffline
+                  ? "You're offline"
+                  : "Couldn't load submissions"
+              }
               onRetry={() => {
                 void refetchUser();
                 void refetchSubmissions();
               }}
             />
-          ) : selectedType === "stories" ? (
-            <EmptyState
-              icon="document"
-              title="No stories yet"
-              message="Stories this user submits will show up here."
-            />
           ) : (
-            <EmptyState
-              icon="comments"
-              title="No comments yet"
-              message="Comments this user posts will show up here."
+            <NoSubmissions
+              type={selectedType}
+              checkedCount={pages.length * SUBMISSIONS_PAGE_SIZE}
+              loadMore={hasNextPage ? loadMoreButton : undefined}
             />
           )
         }
@@ -136,6 +200,10 @@ export function UserSubmissionsList({
 const styles = StyleSheet.create({
   segmented: {
     paddingBottom: 16,
+  },
+  loadMore: {
+    alignItems: "center",
+    paddingVertical: 12,
   },
   skeletonCard: {
     gap: 10,

@@ -46,10 +46,15 @@ by a test labelled `INTENTIONAL`:
 - Removed: `favorite`/`unfavorite` and their parsers (no importers), and the
   `getTopStories`/`getNewStories`/... wrappers (use `getCategoryStoryIds`).
 
+## Local stores and iCloud sync
+
+`fake-async-storage.ts` backs AsyncStorage with a Map per device (`selectDevice`),
+so the real stores and sync adapters run in node. `sync/two-devices.test.ts` syncs
+two devices through one fake iCloud; add a case there for any sync change.
+
 ## Not covered
 
-`lib/hn/local/*` (except `json-list-store.ts`, which takes its storage as a
-parameter) import AsyncStorage and `@/lib/observability`, so they cannot load in
-node; the hooks and `hooks/present-hn-write-error.ts` import React Native too.
+The hooks, `hooks/present-hn-write-error.ts` and modules that import
+`@/lib/observability` need React Native, so they cannot load in node.
 The pure logic they call is tested instead (`json-list-store`,
 `describeHNWriteError`, `requireSession`, `parseWidgetTap`).

@@ -6,7 +6,7 @@ import { inspect } from "node:util";
 import { HNAuthError, isAuthError } from "@/lib/hn/errors";
 import { requireSession, SecureSession } from "@/lib/hn/session";
 import { HNRateLimiter } from "@/lib/hn/web/rate-limiter";
-import { describeHNWriteError } from "@/lib/hn/write-error";
+import { describeHNWriteError, describeLoginError } from "@/lib/hn/write-error";
 
 afterEach(() => mock.timers.reset());
 
@@ -193,7 +193,7 @@ describe("describeHNWriteError", () => {
     );
     assert.deepEqual(result, {
       title: "Session Expired",
-      message: "Please log in again to continue",
+      message: "Please sign in again to continue.",
       logout: true,
       report: false,
     });
@@ -263,5 +263,36 @@ describe("describeHNWriteError", () => {
     assert.equal(result.message, "Failed to do it.");
     assert.equal(result.logout, false);
     assert.equal(result.report, true);
+  });
+});
+
+describe("describeLoginError", () => {
+  it("hides the raw network failure behind a connection message", () => {
+    const result = describeLoginError(
+      new HNAuthError("HN request failed: 503 ", "NETWORK_ERROR")
+    );
+    assert.deepEqual(result, {
+      message:
+        "Couldn't reach Hacker News. Check your connection and try again.",
+      report: false,
+    });
+  });
+
+  it("keeps Hacker News's own refusal", () => {
+    const result = describeLoginError(
+      new HNAuthError("Invalid username or password", "INVALID_CREDENTIALS")
+    );
+    assert.deepEqual(result, {
+      message: "Invalid username or password",
+      report: false,
+    });
+  });
+
+  it("reports anything else and does not blame the connection", () => {
+    const result = describeLoginError(new Error("no session cookie found"));
+    assert.deepEqual(result, {
+      message: "Couldn't sign in. Please try again.",
+      report: true,
+    });
   });
 });

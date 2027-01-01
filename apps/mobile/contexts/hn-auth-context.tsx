@@ -6,13 +6,15 @@
  */
 
 import CookieManager from "@react-native-cookies/cookies";
+import { useQueryClient } from "@tanstack/react-query";
 import * as SecureStore from "expo-secure-store";
 import { usePostHog } from "posthog-react-native";
 import { createContext, use, useState, useEffect, ReactNode } from "react";
 
 import { AnalyticsEvent } from "@/lib/analytics/posthog-events";
 import { trackEvent, resetUser } from "@/lib/analytics/tracking";
-import { SecureSession, parseStoredCookies } from "@/lib/hn";
+import { SecureSession, hnKeys, parseStoredCookies } from "@/lib/hn";
+import { clearVotes } from "@/lib/hn/local/votes";
 import { reportError } from "@/lib/observability/report-error";
 
 interface HNAuthContextValue {
@@ -31,6 +33,7 @@ export function HNAuthProvider({ children }: { children: ReactNode }) {
   const [username, setUsername] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const posthog = usePostHog();
+  const queryClient = useQueryClient();
 
   // Load session on mount
   useEffect(() => {
@@ -54,7 +57,19 @@ export function HNAuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  /** The next account must not see the previous one's votes. */
+  async function forgetVotes() {
+    try {
+      await clearVotes();
+      queryClient.setQueryData(hnKeys.votes(), []);
+    } catch (error) {
+      reportError(error, { operation: "forgetVotes" });
+    }
+  }
+
   async function login(cookies: Record<string, string>, username: string) {
+    // Versions before 1.6 kept the votes on logout.
+    await forgetVotes();
     const newSession = new SecureSession(cookies);
     setSession(newSession);
     setUsername(username);
@@ -85,6 +100,8 @@ export function HNAuthProvider({ children }: { children: ReactNode }) {
     // Clear session from SecureStore
     await SecureStore.deleteItemAsync("hn_cookies");
     await SecureStore.deleteItemAsync("hn_username");
+
+    await forgetVotes();
 
     // Clear HN cookies from cookie manager
     try {

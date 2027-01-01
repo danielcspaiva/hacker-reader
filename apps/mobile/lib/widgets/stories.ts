@@ -63,23 +63,31 @@ export function buildCategoryStories(
 
 /**
  * Combines freshly fetched categories with the stored ones. A category that
- * failed (null) or came back empty keeps its previous stories, so one flaky list
- * never blanks part of the widget. Returns null when nothing fresh arrived, in
- * which case the stored timeline must stay untouched.
+ * failed (null), came back empty or came back shorter than its stored list (item
+ * requests dropped on a weak network) keeps its previous stories, so one flaky
+ * fetch never blanks part of the widget. Stored lists count for at most
+ * `storyCount`: older versions stored more than a fresh list can hold. Returns
+ * null when nothing fresh was taken, in which case the stored timeline must stay
+ * untouched.
  */
 export function mergeCategoryStories(
   fresh: Partial<Record<StoryCategory, WidgetStory[] | null>>,
-  previous: WidgetStories
+  previous: WidgetStories,
+  storyCount: number
 ): WidgetStories | null {
   const merged: WidgetStories = {};
   let hasFresh = false;
   for (const category of STORY_CATEGORIES) {
     const next = fresh[category];
-    const stored = previous[category];
-    if (next && next.length > 0) {
+    const stored = previous[category] ?? [];
+    if (
+      next &&
+      next.length > 0 &&
+      next.length >= Math.min(storyCount, stored.length)
+    ) {
       merged[category] = next;
       hasFresh = true;
-    } else if (stored && stored.length > 0) {
+    } else if (stored.length > 0) {
       merged[category] = stored;
     }
   }
@@ -115,19 +123,43 @@ export function mergeBookmarkStories(
   });
 }
 
+const MINUTE_MS = 60 * 1000;
+
+/** The timeline fields of widgets/widget-contract.json. */
+export type TimelineSchedule = {
+  entryCount: number;
+  entrySpacingMinutes: number;
+  tailEntryCount: number;
+  tailEntrySpacingMinutes: number;
+};
+
 /**
- * Timeline entries spaced `spacingMs` apart, all with the same props. Entry dates are
- * the only scheduling primitive: future-dated entries let WidgetKit roll forward on
- * its own so relative ages stay right while the app is closed.
+ * Timeline entries with the same props: a fine-grained run, then a coarse tail from
+ * where that run ends. Entry dates are the only scheduling primitive: future-dated
+ * entries let WidgetKit roll forward on its own so relative ages stay right while the
+ * app is closed.
  */
 export function buildTimelineEntries<P>(
   props: P,
   now: number,
-  count: number,
-  spacingMs: number
+  schedule: TimelineSchedule
 ): { date: Date; props: P }[] {
-  return Array.from({ length: count }, (_, i) => ({
-    date: new Date(now + i * spacingMs),
+  const {
+    entryCount,
+    entrySpacingMinutes,
+    tailEntryCount,
+    tailEntrySpacingMinutes,
+  } = schedule;
+  const tailStart = entryCount * entrySpacingMinutes;
+  const offsets = [
+    ...Array.from({ length: entryCount }, (_, i) => i * entrySpacingMinutes),
+    ...Array.from(
+      { length: tailEntryCount },
+      (_, i) => tailStart + i * tailEntrySpacingMinutes
+    ),
+  ];
+  return offsets.map((minutes) => ({
+    date: new Date(now + minutes * MINUTE_MS),
     props,
   }));
 }

@@ -29,7 +29,7 @@ let completedTracked = false;
  * Syncs bookmarks, mutes, blocked users, hidden stories and read state through
  * iCloud (see `lib/sync/engine.ts`): on launch, on foreground, about 2s after
  * a local change, and when another device changes iCloud. Mount once in the
- * root layout. A no-op off iOS, when signed out of iCloud or when switched off.
+ * root layout. A no-op off iOS or when switched off.
  */
 export function useICloudSync() {
   const queryClient = useQueryClient();

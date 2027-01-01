@@ -6,7 +6,7 @@
 // `HNWidgetRefresher.refreshIfStale` first and ask for a new timeline after `reloadAfter`,
 // so the widget refreshes on its own when iOS asks and the stored stories are stale.
 
-/// Mirrors lib/widgets/sync.ts: same categories, story count, entry spacing and props
+/// Mirrors lib/widgets/sync.ts: same categories, story count, entry dates and props
 /// shape (`stories` keyed by category), written to the same App Group key expo-widgets
 /// reads. Numbers come from the contract.
 enum HNWidgetRefresher {
@@ -42,8 +42,9 @@ enum HNWidgetRefresher {
     let dead: Bool?
   }
 
-  /// Refetches every category when the stored timeline is older than `staleAfter`.
-  /// Anything that fails leaves the stored timeline (or that category) as it was.
+  /// Refetches every category when the stored timeline is older than `staleAfter` or has
+  /// no stories for some category. Anything that fails leaves the stored timeline (or that
+  /// category) as it was.
   static func refreshIfStale(name: String) async {
     guard
       let group = Bundle.main.object(forInfoDictionaryKey: "ExpoWidgetsAppGroupIdentifier") as? String,
@@ -60,21 +61,28 @@ enum HNWidgetRefresher {
       ?? [:]
     let updatedAtMs = (previousProps["updatedAt"] as? NSNumber)?.doubleValue ?? 0
     let age = Date().timeIntervalSince1970 - updatedAtMs / 1000
-    guard age >= HNWidgetContract.staleAfter, let fresh = await fetchCategories() else { return }
+    let storedByCategory = previousProps["stories"] as? [String: Any]
+    let incomplete = endpoints.contains { storedByCategory?[$0.category] == nil }
+    guard
+      age >= HNWidgetContract.staleAfter || incomplete,
+      let fresh = await fetchCategories()
+    else { return }
 
-    // A category that came back empty keeps its stored stories. Sample stories (the
-    // layout's initial props) are placeholders and never kept; `stories` used to be a
-    // plain array of Top stories.
+    // A category that came back shorter than its stored list (item requests dropped on a
+    // weak network) keeps its stored stories. Sample stories (the layout's initial props)
+    // are placeholders and never kept; `stories` used to be a plain array of Top stories.
     var stories: [String: Any] = [:]
     if (previousProps["isSample"] as? Bool) != true {
-      if let byCategory = previousProps["stories"] as? [String: Any] {
-        stories = byCategory
+      if let storedByCategory {
+        stories = storedByCategory
       } else if let legacyTop = previousProps["stories"] as? [[String: Any]] {
         stories = ["top": legacyTop]
       }
     }
     var hasFresh = false
     for (category, list) in fresh where !list.isEmpty {
+      let storedCount = (stories[category] as? [Any])?.count ?? 0
+      guard list.count >= min(HNWidgetContract.storyCount, storedCount) else { continue }
       stories[category] = list
       hasFresh = true
     }
@@ -85,8 +93,14 @@ enum HNWidgetRefresher {
     props["stories"] = stories
     props["updatedAt"] = nowMs
     props["isSample"] = false
-    let entries: [[String: Any]] = (0..<HNWidgetContract.entryCount).map { index in
-      ["timestamp": Int(nowMs + Double(index) * HNWidgetContract.entrySpacing * 1000), "props": props]
+    let tailStart = Double(HNWidgetContract.entryCount) * HNWidgetContract.entrySpacing
+    let offsets =
+      (0..<HNWidgetContract.entryCount).map { Double($0) * HNWidgetContract.entrySpacing }
+      + (0..<HNWidgetContract.tailEntryCount).map {
+        tailStart + Double($0) * HNWidgetContract.tailEntrySpacing
+      }
+    let entries: [[String: Any]] = offsets.map { offset in
+      ["timestamp": Int(nowMs + offset * 1000), "props": props]
     }
     defaults.set(entries, forKey: key)
   }

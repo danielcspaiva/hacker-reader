@@ -240,6 +240,16 @@ function checkForCommentErrors(responseHtml: string): void {
 }
 
 /**
+ * What to throw when a comment or story POST fails. HN's own refusals pass
+ * through; a connection lost at any point, even while reading the body, leaves
+ * it unknown whether HN accepted the post.
+ */
+function unconfirmedPost<E>(error: E, message: string): E | HNAuthError {
+  if (isAuthError(error) && error.code !== "NETWORK_ERROR") return error;
+  return new HNAuthError(message, "UNCONFIRMED");
+}
+
+/**
  * Post a comment (or reply) and return the new comment's id, or null when it
  * cannot be told (the caller refetches).
  *
@@ -267,23 +277,20 @@ export async function comment(
     text: text,
   });
 
-  let response: Response;
+  let responseHtml: string;
   try {
-    response = await fetchHN("/comment", session, {
+    const response = await fetchHN("/comment", session, {
       method: "POST",
       headers: {
         "Content-Type": "application/x-www-form-urlencoded",
       },
       body: formData.toString(),
     });
+    responseHtml = await response.text();
   } catch (error) {
-    if (isAuthError(error) && error.code === "NETWORK_ERROR") {
-      throw new HNAuthError("Your comment may have been posted", "UNCONFIRMED");
-    }
-    throw error;
+    throw unconfirmedPost(error, "Your comment may have been posted");
   }
 
-  const responseHtml = await response.text();
   checkForCommentErrors(responseHtml);
 
   // HN doesn't return the new id: read it off the page it redirects to. Null
@@ -342,24 +349,21 @@ export async function submit(
     text: cleanText,
   });
 
-  let response: Response;
+  let responseHtml: string;
+  let landedUrl: string;
   try {
-    response = await fetchHN("/r", session, {
+    const response = await fetchHN("/r", session, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: formData.toString(),
     });
+    responseHtml = await response.text();
+    landedUrl = response.url;
   } catch (error) {
-    if (isAuthError(error) && error.code === "NETWORK_ERROR") {
-      throw new HNAuthError(
-        "Your story may have been submitted",
-        "UNCONFIRMED"
-      );
-    }
-    throw error;
+    throw unconfirmedPost(error, "Your story may have been submitted");
   }
 
-  return parseSubmitResponse(await response.text(), response.url);
+  return parseSubmitResponse(responseHtml, landedUrl);
 }
 
 /**

@@ -12,6 +12,7 @@ import {
   saveSearchOptions,
 } from "@/lib/hn/local/search-options";
 import { reportError } from "@/lib/observability/report-error";
+import { localQueryOptions } from "@/lib/query-cache/local-query";
 
 export function useSearchOptions() {
   const queryClient = useQueryClient();
@@ -28,7 +29,7 @@ export function useSearchOptions() {
       }
     },
     staleTime: Number.POSITIVE_INFINITY,
-    retry: false,
+    ...localQueryOptions,
   });
 
   const options = data ?? DEFAULT_SEARCH_OPTIONS;

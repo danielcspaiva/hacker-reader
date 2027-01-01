@@ -6,7 +6,7 @@
  */
 
 import * as Application from "expo-application";
-import { usePostHog } from "posthog-react-native";
+import { PostHogPersistedProperty, usePostHog } from "posthog-react-native";
 import { Platform } from "react-native";
 
 import type {
@@ -239,30 +239,9 @@ export function trackEvent<E extends keyof EventProperties>(
 }
 
 /**
- * Identify user with PostHog
- */
-export function identifyUser(
-  posthog: ReturnType<typeof usePostHog>,
-  username: string,
-  properties?: {
-    [AnalyticsProperty.USER_KARMA]?: number;
-    [AnalyticsProperty.ACCOUNT_AGE_DAYS]?: number;
-  }
-) {
-  if (!posthog) {
-    console.warn("[Analytics] PostHog not initialized");
-    return;
-  }
-
-  try {
-    posthog.identify(username, properties);
-  } catch (error) {
-    reportError(error, { operation: "identifyUser" });
-  }
-}
-
-/**
- * Reset user identity (call on logout)
+ * Reset user identity (call on logout). A plain `reset()` also clears the
+ * opt-out and restarts session replay, so the choice is kept; passing a list
+ * replaces the SDK's default one, hence the other three.
  */
 export function resetUser(posthog: ReturnType<typeof usePostHog>) {
   if (!posthog) {
@@ -271,7 +250,12 @@ export function resetUser(posthog: ReturnType<typeof usePostHog>) {
   }
 
   try {
-    posthog.reset();
+    posthog.reset([
+      PostHogPersistedProperty.InstalledAppBuild,
+      PostHogPersistedProperty.InstalledAppVersion,
+      PostHogPersistedProperty.DeviceId,
+      PostHogPersistedProperty.OptedOut,
+    ]);
   } catch (error) {
     reportError(error, { operation: "resetUser" });
   }

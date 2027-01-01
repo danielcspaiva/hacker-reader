@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { type ComponentRef, useRef, useState } from "react";
+import { StyleSheet, type TextInput, View } from "react-native";
 
 import {
   Button,
@@ -44,6 +44,8 @@ export default function SubmitScreen() {
   const [url, setUrl] = useState(params.url ?? "");
   const [text, setText] = useState("");
   const [duplicateOf, setDuplicateOf] = useState<number | null>(null);
+  const urlRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const textRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   if (!isAuthenticated) {
     return (
@@ -100,7 +102,11 @@ export default function SubmitScreen() {
   };
 
   return (
-    <ScrollScreen gap={20}>
+    <ScrollScreen
+      gap={20}
+      automaticallyAdjustKeyboardInsets
+      keyboardDismissMode="interactive"
+    >
       {duplicateOf !== null ? (
         <View
           accessibilityRole="alert"
@@ -133,17 +139,20 @@ export default function SubmitScreen() {
             variant="caption"
             tone={overLimit ? "destructive" : "muted"}
             numeric
-            accessibilityLabel={`${title.trim().length} of ${HN_TITLE_MAX_LENGTH} characters`}
+            accessibilityLabel={`${title.trim().length} of ${HN_TITLE_MAX_LENGTH} characters${overLimit ? ", over the limit" : ""}`}
           >
             {title.trim().length}/{HN_TITLE_MAX_LENGTH}
           </Text>
         </View>
         <Field
           style={overLimit ? { borderColor: colors.danger } : undefined}
+          accessibilityLabel="Title"
           placeholder="What is it about?"
           value={title}
           onChangeText={setTitle}
           returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={() => urlRef.current?.focus()}
           editable={!submission.isPending}
         />
       </View>
@@ -153,6 +162,8 @@ export default function SubmitScreen() {
           URL
         </Text>
         <Field
+          ref={urlRef}
+          accessibilityLabel="URL"
           placeholder="https://"
           value={url}
           onChangeText={(value) => {
@@ -163,6 +174,9 @@ export default function SubmitScreen() {
           autoCapitalize="none"
           autoCorrect={false}
           textContentType="URL"
+          returnKeyType="next"
+          submitBehavior="submit"
+          onSubmitEditing={() => textRef.current?.focus()}
           editable={!submission.isPending}
         />
       </View>
@@ -172,7 +186,9 @@ export default function SubmitScreen() {
           Text
         </Text>
         <Field
+          ref={textRef}
           style={styles.textField}
+          accessibilityLabel="Text, optional"
           placeholder="Optional"
           value={text}
           onChangeText={setText}
@@ -209,7 +225,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  textField: { height: 140, paddingTop: 12 },
+  textField: { height: 140 },
   notice: {
     gap: 12,
     padding: 12,

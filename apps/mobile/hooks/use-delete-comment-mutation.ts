@@ -4,7 +4,14 @@ import { Alert } from "react-native";
 import { useHNAuth } from "@/contexts/hn-auth-context";
 import { presentHNWriteError } from "@/hooks/present-hn-write-error";
 import type { StoryWithComments } from "@/lib/hn";
-import { deleteComment, hnKeys, removeComment, requireSession } from "@/lib/hn";
+import {
+  applyOwnEdits,
+  deleteComment,
+  hnKeys,
+  recordDeletedComment,
+  removeComment,
+  requireSession,
+} from "@/lib/hn";
 
 interface UseDeleteCommentMutationOptions {
   storyId: number;
@@ -18,7 +25,7 @@ interface UseDeleteCommentMutationOptions {
  * - Deletes comment via HN API
  * - Optimistically updates React Query cache
  * - Handles auth errors and rate limiting
- * - Falls back to query invalidation if cache update fails
+ * - Refetches the thread when the delete fails
  *
  * @param options - Configuration for the delete mutation
  * @returns Mutation object with mutate, isPending, etc.
@@ -74,7 +81,17 @@ export function useDeleteCommentMutation({
 
       return { previousData };
     },
-    onSuccess: (_deletedCommentId) => {
+    onSuccess: (deletedCommentId) => {
+      recordDeletedComment(deletedCommentId);
+      // A refetch that landed while HN was still deleting brought it back.
+      queryClient.setQueryData<StoryWithComments>(
+        hnKeys.story(storyId),
+        (oldData) =>
+          oldData && {
+            ...oldData,
+            comments: applyOwnEdits(oldData.comments),
+          }
+      );
       onSuccess?.();
 
       Alert.alert(
@@ -88,6 +105,7 @@ export function useDeleteCommentMutation({
       if (context?.previousData) {
         queryClient.setQueryData(hnKeys.story(storyId), context.previousData);
       }
+      queryClient.invalidateQueries({ queryKey: hnKeys.story(storyId) });
 
       presentHNWriteError(error, {
         logout,
@@ -95,10 +113,6 @@ export function useDeleteCommentMutation({
         context: { storyId },
         failureMessage: "Failed to delete comment. Please try again.",
       });
-    },
-    onSettled: () => {
-      // Refetch to ensure consistency (but don't wait for it)
-      queryClient.invalidateQueries({ queryKey: hnKeys.story(storyId) });
     },
   });
 }

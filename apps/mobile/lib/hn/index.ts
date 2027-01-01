@@ -11,6 +11,8 @@ export * from "./read/algolia";
 export * from "./read/search-params";
 export * from "./read/merge";
 export * from "./read/comment-tree";
+export * from "./read/own-edits";
+export * from "./read/dedupe-stories";
 export * from "./read/keys";
 export * from "./read-state";
 export * from "./errors";

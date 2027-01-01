@@ -57,7 +57,7 @@ describe("self-refresh plugin transform", () => {
     assert.equal(
       committed,
       applySelfRefresh(base, provider),
-      "ios/ExpoWidgetsTarget/HNTopStoriesWidget.swift is stale: re-run expo prebuild"
+      "ios/ExpoWidgetsTarget/HNTopStoriesWidget.swift is stale: rewrite it with applySelfRefresh from plugins/with-widget-self-refresh.js"
     );
   });
 

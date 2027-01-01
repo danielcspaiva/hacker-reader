@@ -7,12 +7,14 @@ import {
 } from "@tanstack/react-query";
 
 import {
+  applyOwnEdits,
   getItem,
   getItems,
-  getStoryWithComments,
+  getStoryThread,
   hnKeys,
   mergeAlgoliaWithHNKids,
   convertHNItemToComment,
+  orderByHNKids,
   type Comment,
   type HNItem,
   type StoryWithComments,
@@ -50,6 +52,14 @@ function syncStoryIntoCaches(queryClient: QueryClient, hnItem: HNItem): void {
   queryClient.setQueryData<HNItem>(hnKeys.item(hnItem.id), hnItem);
 }
 
+/** HN has no such story, or it was deleted. Retrying cannot help. */
+export class StoryNotFoundError extends Error {
+  constructor(id: number) {
+    super(`Story ${id} not found`);
+    this.name = "StoryNotFoundError";
+  }
+}
+
 /** Matches the root QueryClient default so a prefetch and an open share one cache entry. */
 const STORY_STALE_TIME = 2 * 60 * 1000;
 
@@ -62,14 +72,14 @@ export function storyQueryOptions(queryClient: QueryClient, id: number) {
   return queryOptions({
     queryKey: hnKeys.story(id),
     queryFn: async ({ signal }): Promise<StoryWithComments> => {
-      const [hnItem, algoliaData] = await Promise.all([
+      const [hnItem, thread] = await Promise.all([
         getItem(id, signal),
-        getStoryWithComments(id, signal),
+        getStoryThread(id, signal),
       ]);
-      if (!hnItem) throw new Error(`Story ${id} not found`);
+      if (!hnItem || hnItem.deleted) throw new StoryNotFoundError(id);
 
       const { comments: convertedComments, missingIds } =
-        mergeAlgoliaWithHNKids(algoliaData.children, hnItem.kids);
+        mergeAlgoliaWithHNKids(thread, hnItem.kids);
 
       let missingComments: Comment[] = [];
       if (missingIds.length > 0) {
@@ -93,7 +103,9 @@ export function storyQueryOptions(queryClient: QueryClient, id: number) {
         time: hnItem.time ?? 0,
         score: hnItem.score ?? 0,
         descendants: hnItem.descendants,
-        comments: [...convertedComments, ...missingComments],
+        comments: applyOwnEdits(
+          orderByHNKids([...convertedComments, ...missingComments], hnItem.kids)
+        ),
       };
 
       syncStoryIntoCaches(queryClient, hnItem);
@@ -101,6 +113,8 @@ export function storyQueryOptions(queryClient: QueryClient, id: number) {
       return story;
     },
     staleTime: STORY_STALE_TIME,
+    retry: (failureCount, error) =>
+      !(error instanceof StoryNotFoundError) && failureCount < 2,
     refetchOnWindowFocus: true,
   });
 }

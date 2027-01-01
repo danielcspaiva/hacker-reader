@@ -9,6 +9,7 @@ import {
   readableGutter,
   sidebarWidth,
 } from "@/lib/layout/breakpoints";
+import { recordRestingTop } from "@/lib/layout/resting-top";
 
 describe("isWideLayout", () => {
   it("is false for phones and narrow Split View windows", () => {
@@ -52,5 +53,28 @@ describe("readableGutter", () => {
 
   it("centres a capped column in a wide container", () => {
     assert.equal(readableGutter(READABLE_MAX_WIDTH + 200, 16), 100);
+  });
+});
+
+describe("recordRestingTop", () => {
+  const unknown = { offset: 0, isStale: false };
+
+  it("settles on the lowest offset while the list lays out", () => {
+    const top = [-98, -150, -150, 0].reduce(recordRestingTop, unknown);
+    assert.equal(top.offset, -150);
+  });
+
+  it("keeps the old top after a resize halfway down the list", () => {
+    const resized = { offset: -150, isStale: true };
+    assert.equal(recordRestingTop(resized, 2400).offset, -150);
+    assert.equal(recordRestingTop(resized, 0).offset, -150);
+  });
+
+  it("takes a smaller inset after a resize, once the top is seen", () => {
+    const top = [2400, -120, 30].reduce(recordRestingTop, {
+      offset: -150,
+      isStale: true,
+    });
+    assert.equal(top.offset, -120);
   });
 });

@@ -8,31 +8,31 @@ import {
   BLOCKED_USERS_KEY,
   getBlockedUsers,
   isBlockedUserRecord,
-  replaceBlockedUsers,
+  updateBlockedUsers,
   type BlockedUser,
 } from "@/lib/hn/local/blocked-users";
 import {
   BOOKMARKS_KEY,
   getBookmarkRecords,
   isBookmarkRecord,
-  replaceBookmarks,
+  updateBookmarks,
   type BookmarkedStory,
 } from "@/lib/hn/local/bookmarks";
 import {
   getHiddenIds,
   HIDDEN_STORIES_KEY,
-  replaceHiddenIds,
+  updateHiddenIds,
 } from "@/lib/hn/local/hidden";
 import {
   getMutes,
   isMuteRecord,
   MUTES_KEY,
-  replaceMutes,
+  updateMutes,
 } from "@/lib/hn/local/mutes";
 import {
   getReadStories,
   READ_STORIES_KEY,
-  replaceReadStories,
+  updateReadStories,
 } from "@/lib/hn/local/read-stories";
 import type { Mute } from "@/lib/hn/mutes-match";
 import {
@@ -93,7 +93,7 @@ const bookmarks = define<BookmarkedStory>(
   BOOKMARKS_KEY,
   {
     read: getBookmarkRecords,
-    write: replaceBookmarks,
+    update: updateBookmarks,
     keyOf: (item) => String(item.id),
     timestampOf: (item) => item.bookmarkedAt,
   },
@@ -105,7 +105,7 @@ const mutes = define<Mute>(
   MUTES_KEY,
   {
     read: getMutes,
-    write: replaceMutes,
+    update: updateMutes,
     keyOf: (item) => `${item.kind}:${item.value}`,
     timestampOf: (item) => item.createdAt,
   },
@@ -117,7 +117,7 @@ const blockedUsers = define<BlockedUser>(
   BLOCKED_USERS_KEY,
   {
     read: getBlockedUsers,
-    write: replaceBlockedUsers,
+    update: updateBlockedUsers,
     keyOf: (item) => item.username,
     timestampOf: (item) => item.blockedAt,
   },
@@ -130,7 +130,7 @@ const hidden = define<number>(
   HIDDEN_STORIES_KEY,
   {
     read: getHiddenIds,
-    write: replaceHiddenIds,
+    update: updateHiddenIds,
     keyOf: (id) => String(id),
   },
   (value): value is number => typeof value === "number"
@@ -141,7 +141,7 @@ const readStories = define<ReadStoryEntry>(
   READ_STORIES_KEY,
   {
     read: getReadStories,
-    write: replaceReadStories,
+    update: updateReadStories,
     keyOf: (item) => String(item.id),
     timestampOf: (item) => item.readAt,
     limit: SYNCED_READ_ENTRIES,

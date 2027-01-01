@@ -60,8 +60,6 @@ export enum AnalyticsProperty {
 
   // User Properties
   USER_KARMA = "user_karma",
-  ACCOUNT_AGE_DAYS = "account_age_days",
-  USERNAME = "username",
 
   // App State (Super Properties)
   APP_VERSION = "app_version",

@@ -17,7 +17,10 @@ export interface ICloudKVSubscription {
 
 /** The JS surface of the `ICloudKV` module (native on iOS, a no-op elsewhere). */
 export interface ICloudKV {
-  /** False off iOS, in Expo Go, or when signed out of iCloud. */
+  /**
+   * Whether this build has the native module (iOS, not Expo Go). Not whether the
+   * user is signed in: signed out, the store accepts writes and keeps them local.
+   */
   isAvailable(): boolean;
   getString(key: string): string | null;
   setString(key: string, value: string): void;

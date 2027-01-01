@@ -12,6 +12,7 @@ import { AnalyticsProperty } from "@/lib/analytics/posthog-properties";
 import { createMuteFilter, hnKeys, type Mute, type MuteKind } from "@/lib/hn";
 import { addMute, getMutes, removeMute } from "@/lib/hn/local/mutes";
 import { reportError } from "@/lib/observability/report-error";
+import { localQueryOptions } from "@/lib/query-cache/local-query";
 
 export type MuteSource = "story_card" | "story_detail" | "settings";
 
@@ -64,7 +65,7 @@ export function useMutes() {
       }
     },
     staleTime: Number.POSITIVE_INFINITY, // local data: only our own mutations change it
-    retry: false,
+    ...localQueryOptions,
   });
 
   // Compiled once per list change (React Compiler), not per card.

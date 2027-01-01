@@ -24,3 +24,8 @@ export async function addVote(itemId: number): Promise<void> {
 export async function removeVote(itemId: number): Promise<void> {
   await store.update((ids) => ids.filter((id) => id !== itemId));
 }
+
+/** Votes belong to the signed-in account: forget them when it signs out. */
+export function clearVotes(): Promise<void> {
+  return store.clear();
+}

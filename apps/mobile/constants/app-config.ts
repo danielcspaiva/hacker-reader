@@ -6,6 +6,14 @@ export const APP_VERSION = Constants.expoConfig?.version ?? "1.0.0";
 
 export const REPO_URL = "https://github.com/danielcspaiva/hacker-reader";
 
+export const ISSUES_URL = `${REPO_URL}/issues`;
+
+export const PRIVACY_URL = "https://hackerreader.app/privacy";
+
+/** Added to the confirmation of a "clear" action while iCloud Sync is on. */
+export const ICLOUD_CLEAR_NOTE =
+  "This also applies to your other devices that sync with iCloud.";
+
 export const HN_GUIDELINES_URL =
   "https://news.ycombinator.com/newsguidelines.html";
 

@@ -15,6 +15,7 @@ import {
   recordStoryVisit,
 } from "@/lib/hn/local/read-stories";
 import { reportError } from "@/lib/observability/report-error";
+import { localQueryOptions } from "@/lib/query-cache/local-query";
 
 const readStoriesOptions = {
   queryKey: hnKeys.readStories(),
@@ -27,7 +28,7 @@ const readStoriesOptions = {
     }
   },
   staleTime: Number.POSITIVE_INFINITY, // local data: only our own mutations change it
-  retry: false,
+  ...localQueryOptions,
 } as const;
 
 /** The read entry for one story (undefined when unread); O(1) per card. */

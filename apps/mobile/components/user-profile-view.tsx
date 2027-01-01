@@ -1,8 +1,8 @@
 import { Share, StyleSheet, View } from "react-native";
 
+import { ErrorState } from "@/components/error-state";
 import { HTMLText } from "@/components/story/html-text";
 import {
-  Button,
   Card,
   EmptyState,
   Icon,
@@ -16,19 +16,58 @@ import {
   Text,
 } from "@/components/ui";
 import { useExternalLink } from "@/hooks/use-external-link";
+import { usePullToRefresh } from "@/hooks/use-pull-to-refresh";
 import { useTheme } from "@/hooks/use-theme";
-import { useUser } from "@/hooks/use-user";
-import { useUserSubmissions } from "@/hooks/use-user-submissions";
+import { profileStatus, useUser } from "@/hooks/use-user";
 import { confirmDestructive } from "@/lib/confirm-destructive";
 import { formatMemberSince } from "@/lib/format/time";
 import { hapticImpact } from "@/lib/haptics";
+import type { HNUser } from "@/lib/hn";
 
 interface UserProfileViewProps {
   userId: string | null;
   onOpenSubmissions: () => void;
   /** Own profile only: opens the Submit sheet. */
   onSubmit?: () => void;
+  /** Own profile only. Its rows stay usable when the profile does not load. */
   onLogout?: () => void;
+}
+
+const OWN_PROFILE_NOTE = {
+  offline: "You're offline",
+  error: "Couldn't load your profile",
+  missing: "No public activity yet",
+} as const;
+
+function ProfileDetails({ user }: { user: HNUser }) {
+  const { colors } = useTheme();
+  return (
+    <>
+      <View style={styles.karma}>
+        <Text variant="hero" numeric>
+          {user.karma.toLocaleString("en-US")}
+        </Text>
+        <Text variant="label" tone="muted">
+          Karma
+        </Text>
+      </View>
+      <View style={styles.since}>
+        <Icon
+          name="calendar"
+          size={INLINE_ICON_SIZE.caption}
+          color={colors.mutedForeground}
+        />
+        <Text variant="caption" tone="muted">
+          Member since {formatMemberSince(user.created)}
+        </Text>
+      </View>
+      {user.about ? (
+        <View style={[styles.about, { borderTopColor: colors.separator }]}>
+          <HTMLText html={user.about} variant="callout" />
+        </View>
+      ) : null}
+    </>
+  );
 }
 
 function HeroSkeleton() {
@@ -50,25 +89,32 @@ export function UserProfileView({
 }: UserProfileViewProps) {
   const { colors } = useTheme();
   const openLink = useExternalLink();
-  const { data: user, isLoading, isRefetching, refetch } = useUser(userId);
-  const { data: submissions } = useUserSubmissions(user?.submitted);
-  const submissionsCount = submissions?.length ?? 0;
-  const hasSubmissions = (user?.submitted?.length ?? 0) > 0;
+  const { data: user, isError, fetchStatus, refetch } = useUser(userId);
+  const pullToRefresh = usePullToRefresh(refetch);
+  const status = profileStatus({ data: user, isError, fetchStatus });
+  const isOwn = onLogout !== undefined;
+  const submissionsCount = user?.submitted?.length ?? 0;
 
-  if (!isLoading && !user) {
+  if (!isOwn && status === "missing") {
     return (
       <Screen>
         <EmptyState
           icon="block"
           title="User not found"
-          message="This profile could not be loaded."
-          action={
-            <Button
-              label="Try again"
-              variant="secondary"
-              onPress={() => void refetch()}
-            />
+          message="Hacker News has no public profile with this name."
+        />
+      </Screen>
+    );
+  }
+
+  if (!isOwn && (status === "offline" || status === "error")) {
+    return (
+      <Screen>
+        <ErrorState
+          title={
+            status === "offline" ? "You're offline" : "Couldn't load profile"
           }
+          onRetry={() => void refetch()}
         />
       </Screen>
     );
@@ -90,12 +136,11 @@ export function UserProfileView({
     });
   };
 
+  const name = user?.id ?? userId ?? "";
+
   return (
-    <ScrollScreen
-      onRefresh={() => void refetch()}
-      refreshing={isRefetching && !isLoading}
-    >
-      {isLoading || !user ? (
+    <ScrollScreen {...pullToRefresh}>
+      {status === "loading" ? (
         <HeroSkeleton />
       ) : (
         <Card style={styles.hero}>
@@ -103,48 +148,28 @@ export function UserProfileView({
             style={[styles.avatar, { backgroundColor: colors.primaryWash }]}
           >
             <Text variant="title" tone="primary" weight="bold">
-              {user.id.charAt(0).toUpperCase()}
+              {name.charAt(0).toUpperCase()}
             </Text>
           </View>
           <Text variant="title" numberOfLines={1}>
-            {user.id}
+            {name}
           </Text>
-          <View style={styles.karma}>
-            <Text variant="hero" numeric>
-              {user.karma.toLocaleString("en-US")}
+          {user ? (
+            <ProfileDetails user={user} />
+          ) : status === "ready" ? null : (
+            <Text variant="callout" tone="muted">
+              {OWN_PROFILE_NOTE[status]}
             </Text>
-            <Text variant="label" tone="muted">
-              Karma
-            </Text>
-          </View>
-          <View style={styles.since}>
-            <Icon
-              name="calendar"
-              size={INLINE_ICON_SIZE.caption}
-              color={colors.mutedForeground}
-            />
-            <Text variant="caption" tone="muted">
-              Member since {formatMemberSince(user.created)}
-            </Text>
-          </View>
-          {user.about ? (
-            <View style={[styles.about, { borderTopColor: colors.separator }]}>
-              <HTMLText html={user.about} variant="callout" />
-            </View>
-          ) : null}
+          )}
         </Card>
       )}
 
-      {user ? (
+      {user || isOwn ? (
         <ListSection>
-          {hasSubmissions ? (
+          {submissionsCount > 0 ? (
             <ListRow
               title="Submissions"
-              value={
-                submissionsCount > 0
-                  ? submissionsCount.toLocaleString("en-US")
-                  : undefined
-              }
+              value={submissionsCount.toLocaleString("en-US")}
               leading={<IconTile name="stories" hue="orange" />}
               onPress={onOpenSubmissions}
             />
@@ -169,7 +194,7 @@ export function UserProfileView({
         </ListSection>
       ) : null}
 
-      {user && onLogout ? (
+      {isOwn ? (
         <ListSection>
           <ListRow
             title="Sign out"

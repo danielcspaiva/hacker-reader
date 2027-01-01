@@ -37,7 +37,6 @@ const LOGO_FILE = "widget-logo-v1.png";
 const LAST_SYNC_KEY = "@hn/widgets/lastSync";
 const BOOKMARKS_LAST_SYNC_KEY = "@hn/widgets/bookmarksLastSync";
 const MIN_SYNC_INTERVAL_MS = 10 * 60 * 1000;
-const ENTRY_SPACING_MS = contract.entrySpacingMinutes * 60 * 1000;
 
 let lastSyncAt = 0;
 let inFlight: Promise<void> | null = null;
@@ -131,7 +130,8 @@ async function runSync(): Promise<void> {
   const previous = await readStoredProps<HNTopStoriesProps>(HNTopStoriesWidget);
   const stories = mergeCategoryStories(
     fresh,
-    previous?.isSample ? {} : readStoredStories(previous?.stories)
+    previous?.isSample ? {} : readStoredStories(previous?.stories),
+    contract.storyCount
   );
   if (!stories) return;
 
@@ -142,9 +142,7 @@ async function runSync(): Promise<void> {
     palette: widgetPalette,
     logoUri: await ensureWidgetLogo(),
   };
-  HNTopStoriesWidget.updateTimeline(
-    buildTimelineEntries(props, now, contract.entryCount, ENTRY_SPACING_MS)
-  );
+  HNTopStoriesWidget.updateTimeline(buildTimelineEntries(props, now, contract));
 
   lastSyncAt = now;
   try {
@@ -218,9 +216,7 @@ async function runBookmarksSync(): Promise<void> {
     palette: widgetPalette,
     logoUri: await ensureWidgetLogo(),
   };
-  HNBookmarksWidget.updateTimeline(
-    buildTimelineEntries(props, now, contract.entryCount, ENTRY_SPACING_MS)
-  );
+  HNBookmarksWidget.updateTimeline(buildTimelineEntries(props, now, contract));
 
   bookmarksLastSyncAt = now;
   try {

@@ -49,12 +49,14 @@ export function markStoryUnread(id: number): Promise<ReadStoryEntry[]> {
   return store.update((entries) => removeReadEntry(entries, id));
 }
 
-/** Replaces the list, newest first and capped (iCloud sync applying merged changes). */
-export async function replaceReadStories(
-  entries: ReadStoryEntry[]
-): Promise<void> {
-  await store.update(() =>
-    [...entries].sort((a, b) => b.readAt - a.readAt).slice(0, MAX_READ_STORIES)
+/** Read-modify-write on the whole list, kept newest first and capped (iCloud sync applying merged changes). */
+export function updateReadStories(
+  change: (entries: ReadStoryEntry[]) => ReadStoryEntry[]
+): Promise<ReadStoryEntry[]> {
+  return store.update((entries) =>
+    [...change(entries)]
+      .sort((a, b) => b.readAt - a.readAt)
+      .slice(0, MAX_READ_STORIES)
   );
 }
 

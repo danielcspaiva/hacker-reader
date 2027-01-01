@@ -4,7 +4,8 @@ import { ErrorState } from "@/components/error-state";
 import { StoryDetail } from "@/components/story/story-detail";
 import { StoryDetailSkeleton } from "@/components/story/story-detail-skeleton";
 import { EmptyState } from "@/components/ui";
-import { useStory } from "@/hooks/use-story";
+import { usePullToRefresh } from "@/hooks/use-pull-to-refresh";
+import { StoryNotFoundError, useStory } from "@/hooks/use-story";
 import { useTheme } from "@/hooks/use-theme";
 
 interface StoryDetailLoaderProps {
@@ -25,29 +26,32 @@ export function StoryDetailLoader({
 }: StoryDetailLoaderProps) {
   const {
     data: story,
-    isLoading,
-    isError,
+    isPending,
+    error,
     refetch,
-    isRefetching,
     fetchStatus,
   } = useStory(storyId);
+  const { refreshing, onRefresh } = usePullToRefresh(refetch);
   const { colors } = useTheme();
 
   let body;
-  if (isLoading) {
-    body = <StoryDetailSkeleton embedded={embedded} />;
-  } else if (story) {
+  if (story) {
     body = (
       <StoryDetail
         story={story}
         commentId={commentId}
         isInsidePreview={isInsidePreview}
         embedded={embedded}
-        onRefresh={() => void refetch()}
-        isRefreshing={isRefetching}
+        onRefresh={onRefresh}
+        isRefreshing={refreshing}
       />
     );
-  } else if (isError || fetchStatus === "paused") {
+  } else if (!storyId || error instanceof StoryNotFoundError) {
+    body = <EmptyState icon="warning" title="Story not found" />;
+  } else if (isPending && fetchStatus !== "paused") {
+    // Idle counts as loading too: the saved cache is still being restored.
+    body = <StoryDetailSkeleton />;
+  } else {
     // Paused: offline with no saved copy of this story.
     body = (
       <ErrorState
@@ -59,8 +63,6 @@ export function StoryDetailLoader({
         onRetry={() => void refetch()}
       />
     );
-  } else {
-    body = <EmptyState icon="warning" title="Story not found" />;
   }
 
   return (

@@ -21,11 +21,14 @@ import { useWidgetAnalytics } from "@/hooks/use-widget-analytics";
 import { useWidgetSync } from "@/hooks/use-widget-sync";
 import { AnalyticsProperty } from "@/lib/analytics/posthog-properties";
 import { getAppMetadata } from "@/lib/analytics/tracking";
+import { createDehydrateOptions } from "@/lib/query-cache/dehydrate-options";
+import { setupFocusManager } from "@/lib/query-cache/focus-manager";
 import { setupOnlineManager } from "@/lib/query-cache/online-manager";
-import { PERSIST_MAX_AGE_MS } from "@/lib/query-cache/persist-policy";
 import {
   PERSIST_BUSTER,
-  createDehydrateOptions,
+  PERSIST_MAX_AGE_MS,
+} from "@/lib/query-cache/persist-policy";
+import {
   keepPersistedQueriesAlive,
   queryPersister,
 } from "@/lib/query-cache/persister";
@@ -59,8 +62,11 @@ const queryClient = new QueryClient({
     },
     // HN writes (comment, delete, flag) are not safe to repeat blindly; a failed
     // one is reported and the user decides. Reads above keep their retries.
+    // Offline, a write must run now: an HN write fails with an alert instead of
+    // being sent on reconnect, and a local one needs no network.
     mutations: {
       retry: false,
+      networkMode: "always",
     },
   },
   mutationCache: new MutationCache({
@@ -78,6 +84,7 @@ const queryClient = new QueryClient({
 
 keepPersistedQueriesAlive(queryClient);
 setupOnlineManager();
+setupFocusManager();
 
 function RootLayoutContent() {
   const { scheme, colors } = useTheme();

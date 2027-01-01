@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { mapHitToCommentHit, mapHitToHNItem } from "@/lib/hn/read/algolia";
+import { dedupeStories } from "@/lib/hn/read/dedupe-stories";
 import { hnKeys } from "@/lib/hn/read/keys";
 import {
   convertHNItemToComment,
   mergeAlgoliaWithHNKids,
+  orderByHNKids,
 } from "@/lib/hn/read/merge";
 import { DEFAULT_SEARCH_OPTIONS } from "@/lib/hn/read/search-params";
 import type { AlgoliaComment } from "@/lib/hn/types";
@@ -70,6 +72,46 @@ describe("mergeAlgoliaWithHNKids", () => {
       comments: [],
       missingIds: [],
     });
+  });
+});
+
+describe("orderByHNKids", () => {
+  const comment = (id: number) => ({
+    id,
+    by: "a",
+    time: 0,
+    text: "t",
+    children: [],
+  });
+  const order = (ids: number[], kids: number[] | undefined) =>
+    orderByHNKids(ids.map(comment), kids).map((c) => c.id);
+
+  it("follows HN's ranking, including a comment fetched separately", () => {
+    // 9 is missing from Algolia, so it was appended; HN ranks it first.
+    assert.deepEqual(order([1, 3, 5, 9], [9, 5, 1, 3]), [9, 5, 1, 3]);
+  });
+
+  it("puts comments HN does not rank last, in their own order", () => {
+    assert.deepEqual(order([7, 2, 6, 1], [1, 2]), [1, 2, 7, 6]);
+    assert.deepEqual(order([7, 2], undefined), [7, 2]);
+  });
+});
+
+describe("dedupeStories", () => {
+  it("keeps the first position and the latest copy of a repeated story", () => {
+    assert.deepEqual(
+      dedupeStories([
+        { id: 1, score: 10 },
+        { id: 2, score: 5 },
+        { id: 1, score: 12 },
+        { id: 3, score: 1 },
+      ]),
+      [
+        { id: 1, score: 12 },
+        { id: 2, score: 5 },
+        { id: 3, score: 1 },
+      ]
+    );
   });
 });
 

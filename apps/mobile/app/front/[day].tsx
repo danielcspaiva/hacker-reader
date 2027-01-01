@@ -19,6 +19,7 @@ import {
   usePrefetchVisibleStories,
   visibleStoryId,
 } from "@/hooks/use-prefetch-visible-stories";
+import { usePullToRefresh } from "@/hooks/use-pull-to-refresh";
 import { AnalyticsEvent } from "@/lib/analytics/posthog-events";
 import { AnalyticsProperty } from "@/lib/analytics/posthog-properties";
 import {
@@ -41,7 +42,9 @@ export default function FrontPageScreen() {
     Array.isArray(params.day) ? params.day[0] : params.day
   );
   const isToday = day === todayDay();
-  const { data, isPending, isError, isRefetching, refetch } = useFrontPage(day);
+  const { data, isPending, isError, fetchStatus, refetch } = useFrontPage(day);
+  const pullToRefresh = usePullToRefresh(refetch);
+  const isWaitingOffline = isPending && fetchStatus === "paused";
 
   useEffect(() => {
     analytics.track(AnalyticsEvent.PAST_FRONT_PAGE_VIEWED, {
@@ -75,7 +78,7 @@ export default function FrontPageScreen() {
       <ListScreen<HNItem>
         {...prefetchVisibleStories}
         data={stories}
-        isLoading={isPending}
+        isLoading={isPending && !isWaitingOffline}
         skeleton={<StoryCardSkeleton />}
         skeletonCount={8}
         ListHeaderComponent={
@@ -87,12 +90,13 @@ export default function FrontPageScreen() {
           <StoryCard story={item} rank={index + 1} />
         )}
         keyExtractor={(item) => item.id.toString()}
-        refreshing={isRefetching}
-        onRefresh={() => void refetch()}
+        {...pullToRefresh}
         empty={
-          isError ? (
+          isError || isWaitingOffline ? (
             <ErrorState
-              title="Couldn't load this day"
+              title={
+                isWaitingOffline ? "You're offline" : "Couldn't load this day"
+              }
               onRetry={() => void refetch()}
             />
           ) : (

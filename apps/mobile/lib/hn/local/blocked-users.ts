@@ -45,9 +45,11 @@ export async function unblockUser(username: string): Promise<void> {
   await store.update((users) => users.filter((u) => u.username !== username));
 }
 
-/** Replaces the list (iCloud sync applying merged changes). */
-export async function replaceBlockedUsers(users: BlockedUser[]): Promise<void> {
-  await store.update(() => users);
+/** Read-modify-write on the whole list (iCloud sync applying merged changes). */
+export function updateBlockedUsers(
+  change: (users: BlockedUser[]) => BlockedUser[]
+): Promise<BlockedUser[]> {
+  return store.update(change);
 }
 
 export function isBlockedUserRecord(value: unknown): value is BlockedUser {

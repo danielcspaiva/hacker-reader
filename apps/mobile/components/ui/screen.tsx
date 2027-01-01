@@ -127,6 +127,8 @@ interface ListScreenProps<T> extends Omit<
   /** Called near the end of the list; leave undefined when there is no next page. */
   onLoadMore?: () => void;
   isLoadingMore?: boolean;
+  /** After the last row, replaced by the spinner while loading more. */
+  footer?: ReactElement;
   listRef?: Ref<FlashListRef<T>>;
 }
 
@@ -144,6 +146,7 @@ export function ListScreen<T>({
   refreshing = false,
   onLoadMore,
   isLoadingMore = false,
+  footer,
   listRef,
   ...rest
 }: ListScreenProps<T>) {
@@ -196,7 +199,9 @@ export function ListScreen<T>({
           <View style={styles.footer}>
             <ActivityIndicator size="small" color={colors.mutedForeground} />
           </View>
-        ) : undefined
+        ) : (
+          footer
+        )
       }
       {...rest}
     />

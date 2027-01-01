@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import type { HNItem } from "@/lib/hn";
@@ -10,8 +11,16 @@ import {
   orderedWidgetStories,
   readStoredStories,
   toWidgetStory,
+  type TimelineSchedule,
   type WidgetStory,
 } from "@/lib/widgets/stories";
+
+const contract: TimelineSchedule = JSON.parse(
+  readFileSync(
+    new URL("../../widgets/widget-contract.json", import.meta.url),
+    "utf8"
+  )
+);
 
 function item(id: number, extra: Partial<HNItem> = {}): HNItem {
   return {
@@ -92,7 +101,8 @@ describe("mergeCategoryStories", () => {
   it("keeps the stored stories of a category that failed or came back empty", () => {
     const merged = mergeCategoryStories(
       { top: [story(10)], best: null, new: [] },
-      { top: [story(1)], best: [story(2)], new: [story(3)], ask: [story(4)] }
+      { top: [story(1)], best: [story(2)], new: [story(3)], ask: [story(4)] },
+      7
     );
     assert.deepEqual(merged, {
       top: [story(10)],
@@ -104,14 +114,40 @@ describe("mergeCategoryStories", () => {
 
   it("returns null when nothing fresh arrived, so the timeline stays untouched", () => {
     assert.equal(
-      mergeCategoryStories({ top: null, best: [] }, { top: [story(1)] }),
+      mergeCategoryStories({ top: null, best: [] }, { top: [story(1)] }, 7),
       null
     );
   });
 
   it("works without any stored stories", () => {
-    assert.deepEqual(mergeCategoryStories({ top: [story(1)] }, {}), {
-      top: [story(1)],
+    assert.deepEqual(
+      mergeCategoryStories({ top: [story(1), story(2)] }, {}, 7),
+      { top: [story(1), story(2)] }
+    );
+  });
+
+  it("keeps a full stored list over a partial fetch", () => {
+    const stored = [1, 2, 3, 4, 5, 6, 7].map((id) => story(id));
+    const partial = [story(8), story(9)];
+    assert.equal(
+      mergeCategoryStories({ top: partial }, { top: stored }, 7),
+      null
+    );
+    assert.deepEqual(
+      mergeCategoryStories(
+        { top: partial, best: partial },
+        { top: stored, best: [story(3)] },
+        7
+      ),
+      { top: stored, best: partial }
+    );
+  });
+
+  it("replaces a stored list longer than the current story count", () => {
+    const stored = [1, 2, 3, 4, 5, 6, 7, 8].map((id) => story(id));
+    const fresh = [11, 12, 13, 14, 15, 16, 17].map((id) => story(id));
+    assert.deepEqual(mergeCategoryStories({ top: fresh }, { top: stored }, 7), {
+      top: fresh,
     });
   });
 });
@@ -156,13 +192,27 @@ describe("mergeBookmarkStories", () => {
 });
 
 describe("buildTimelineEntries", () => {
-  it("spaces identical props over future dates", () => {
+  it("spaces identical props over future dates, then a coarse tail", () => {
     const props = { a: 1 };
-    const entries = buildTimelineEntries(props, 1_000, 3, 500);
+    const entries = buildTimelineEntries(props, 1_000, {
+      entryCount: 3,
+      entrySpacingMinutes: 30,
+      tailEntryCount: 2,
+      tailEntrySpacingMinutes: 720,
+    });
     assert.deepEqual(
-      entries.map((e) => e.date.getTime()),
-      [1_000, 1_500, 2_000]
+      entries.map((e) => (e.date.getTime() - 1_000) / 60_000),
+      [0, 30, 60, 90, 810]
     );
     assert.ok(entries.every((e) => e.props === props));
+  });
+
+  it("covers a week with the shipped contract", () => {
+    const hours = buildTimelineEntries({}, 0, contract).map(
+      (e) => e.date.getTime() / 3_600_000
+    );
+    assert.equal(hours.length, 38);
+    assert.deepEqual(hours.slice(22, 26), [11, 11.5, 12, 24]);
+    assert.equal(hours.at(-1), 7 * 24);
   });
 });

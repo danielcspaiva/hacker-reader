@@ -12,7 +12,8 @@
  *     changed, or was a tombstone becomes a live entry stamped with its own
  *     timestamp (`timestampOf`, or now). An item live in the base but missing
  *     from the local list becomes a tombstone stamped now, unless the store
- *     evicted it for capacity (see `capacity`), which is not a deletion.
+ *     evicted it for capacity (see `capacity`), which is not a deletion. Either
+ *     way the stamp beats the one it replaces, even one from a fast clock.
  *  2. REMOTE DOC. Parse what iCloud holds. Missing is empty. Corrupt JSON is
  *     ignored and reported (and later overwritten by a valid document). A
  *     document from a newer app version is left alone entirely.
@@ -22,7 +23,9 @@
  *  4. APPLY. Patch the local list: drop keys whose winner is a tombstone,
  *     insert/replace keys whose winner is live. Items the merge does not
  *     mention are left alone, so local data is never wiped by a sync; a failed
- *     local read aborts before anything is written.
+ *     local read aborts before anything is written. The patch runs on the list
+ *     as it is at write time: what the user changed since step 1 stays as is,
+ *     and the next sync publishes it.
  *  5. PUSH. The pushed copy is capped to the `limit` most recent live items,
  *     then trimmed oldest-first to the byte budget, and written only when it
  *     differs from what iCloud already holds. The base keeps the untrimmed
@@ -55,8 +58,8 @@ export interface SyncCollection<T> {
   /** The AsyncStorage key holding the base document. */
   baseKey: string;
   read(): Promise<T[]>;
-  /** Replaces the stored list (the store sorts and caps it). */
-  write(items: T[]): Promise<void>;
+  /** Atomic read-modify-write of the stored list (the store sorts and caps it). */
+  update(change: (current: T[]) => T[]): Promise<T[]>;
   keyOf(item: T): string;
   /** Unix ms the item was created/changed, when the record carries one. */
   timestampOf?(item: T): number | undefined;
@@ -110,6 +113,20 @@ async function readBase(
   return parsed.status === "ok" ? parsed.doc : emptyDocument();
 }
 
+/**
+ * The time of a changed or new live item: its own, else now. Always past the
+ * entry it replaces, which a device with a fast clock may have stamped in the
+ * future: on a tie a tombstone, or the older version, could win.
+ */
+function stampLive(
+  known: SyncEntry | undefined,
+  ts: number | undefined,
+  now: number
+): number {
+  const own = ts ?? now;
+  return known ? Math.max(own, known.updatedAt + 1) : own;
+}
+
 /** Step 1: fold the local list (and its deletions) into the base. */
 export function buildLocalDocument<T>(
   collection: SyncCollection<T>,
@@ -134,13 +151,7 @@ export function buildLocalDocument<T>(
     ) {
       continue; // unchanged since the last sync
     }
-    // Changed or new (or re-added after a delete): its own time, else now. A
-    // change never goes back in time relative to what the base knew.
-    const stamped = ts ?? now;
-    items[key] = {
-      value: item,
-      updatedAt: known ? Math.max(stamped, known.updatedAt) : stamped,
-    };
+    items[key] = { value: item, updatedAt: stampLive(known, ts, now) };
   }
 
   const atCapacity =
@@ -151,7 +162,11 @@ export function buildLocalDocument<T>(
       delete items[key]; // evicted by the store's cap, not deleted by the user
       continue;
     }
-    items[key] = { value: null, updatedAt: now, deleted: true };
+    items[key] = {
+      value: null,
+      updatedAt: Math.max(now, entry.updatedAt),
+      deleted: true,
+    };
   }
   return { v: 1, items };
 }
@@ -162,25 +177,34 @@ export interface AppliedChanges<T> {
   removed: number;
 }
 
-/** Step 4: patch the local list with the merge result. */
+/**
+ * Step 4: patch the local list with the merge result. `read` is the list the
+ * merge was computed from, `current` the list now: an item the user added,
+ * changed or removed in between keeps the user's version.
+ */
 export function applyMerged<T>(
   collection: SyncCollection<T>,
-  local: T[],
+  read: T[],
+  current: T[],
   merged: SyncDocument
 ): AppliedChanges<T> {
   let pulled = 0;
   let removed = 0;
-  const seen = new Set<string>();
+  const readByKey = new Map(
+    read.map((item) => [collection.keyOf(item), canonicalJson(item)])
+  );
+  const seen = new Set(readByKey.keys());
   const items: T[] = [];
-  for (const item of local) {
+  for (const item of current) {
     const key = collection.keyOf(item);
     seen.add(key);
     const entry = merged.items[key];
-    if (!entry) {
+    const json = canonicalJson(item);
+    if (!entry || json !== readByKey.get(key)) {
       items.push(item);
     } else if (entry.deleted) {
       removed += 1;
-    } else if (canonicalJson(entry.value) === canonicalJson(item)) {
+    } else if (canonicalJson(entry.value) === json) {
       items.push(item);
     } else {
       // SAFETY: live remote entries passed the collection's guard in `syncCollection`;
@@ -250,9 +274,12 @@ export async function syncCollection<T>(
 
   const merged = pruneTombstones(mergeDocuments(localDoc, validRemote), now);
 
-  const applied = applyMerged(collection, local, merged);
+  let applied = applyMerged(collection, local, local, merged);
   if (applied.pulled > 0 || applied.removed > 0) {
-    await collection.write(applied.items);
+    await collection.update((current) => {
+      applied = applyMerged(collection, local, current, merged);
+      return applied.items;
+    });
   }
   result.pulled = applied.pulled;
   result.removed = applied.removed;

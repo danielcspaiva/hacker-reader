@@ -72,6 +72,7 @@ export function LinkPreview(props: LinkPreviewProps) {
       >
         <Image
           source={{ uri: image }}
+          recyclingKey={image}
           onError={() => setFailedImage(image)}
           style={[
             styles.imageFill,

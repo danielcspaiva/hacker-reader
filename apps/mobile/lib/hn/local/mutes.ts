@@ -51,9 +51,11 @@ export async function addMute(
   return value;
 }
 
-/** Replaces the list (iCloud sync applying merged changes). */
-export async function replaceMutes(mutes: Mute[]): Promise<void> {
-  await store.update(() => mutes);
+/** Read-modify-write on the whole list (iCloud sync applying merged changes). */
+export function updateMutes(
+  change: (mutes: Mute[]) => Mute[]
+): Promise<Mute[]> {
+  return store.update(change);
 }
 
 export function isMuteRecord(value: unknown): value is Mute {

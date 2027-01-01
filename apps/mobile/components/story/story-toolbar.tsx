@@ -6,6 +6,15 @@ import type { StoryActions } from "@/hooks/use-story-actions";
 import { useTheme } from "@/hooks/use-theme";
 import type { StoryWithComments } from "@/lib/hn";
 
+export interface StoryToolbarProps {
+  story: StoryWithComments;
+  actions: StoryActions;
+  /** Whether any top-level comment has replies to collapse. */
+  hasThreads: boolean;
+  onCollapseAll: () => void;
+  onExpandAll: () => void;
+}
+
 /**
  * Bookmark button and the "more" menu in the native header. A toolbar menu
  * opens on tap, unlike the long-press-only @expo/ui ContextMenu.
@@ -16,14 +25,7 @@ export function StoryToolbar({
   hasThreads,
   onCollapseAll,
   onExpandAll,
-}: {
-  story: StoryWithComments;
-  actions: StoryActions;
-  /** Whether any top-level comment has replies to collapse. */
-  hasThreads: boolean;
-  onCollapseAll: () => void;
-  onExpandAll: () => void;
-}) {
+}: StoryToolbarProps) {
   const { colors } = useTheme();
   const openLink = useExternalLink();
   const { isBookmarked } = actions;

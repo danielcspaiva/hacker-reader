@@ -50,6 +50,7 @@ function createDevice(
   let list: Bookmark[] = [];
   const storage = new Map<string, string>();
   let failRead = false;
+  let midSync: (() => void) | undefined;
   const collection: SyncCollection<Bookmark> = {
     name: "bookmarks",
     cloudKey: "sync.bookmarks",
@@ -58,8 +59,9 @@ function createDevice(
       if (failRead) throw new Error("storage failed");
       return [...list];
     },
-    write: async (items) => {
-      list = [...items];
+    update: async (change) => {
+      list = change([...list]);
+      return list;
     },
     keyOf: (item) => String(item.id),
     timestampOf: (item) => item.bookmarkedAt,
@@ -69,7 +71,12 @@ function createDevice(
   const context: SyncContext = {
     cloud,
     storage: {
-      getItem: async (key) => storage.get(key) ?? null,
+      getItem: async (key) => {
+        // The base is read after the local list and before it is written.
+        midSync?.();
+        midSync = undefined;
+        return storage.get(key) ?? null;
+      },
       setItem: async (key, value) => void storage.set(key, value),
     },
     now: () => clock.now,
@@ -92,6 +99,11 @@ function createDevice(
       failRead = fail;
     },
     sync: () => syncCollection(collection, context, isBookmark),
+    /** Syncs while the user does something between the read and the write. */
+    syncDuring: (change: () => void) => {
+      midSync = change;
+      return syncCollection(collection, context, isBookmark);
+    },
   };
 }
 
@@ -224,6 +236,133 @@ describe("syncCollection: conflicts", () => {
     };
     assert.equal(mergeDocuments(x, t).items.k.deleted, true);
     assert.equal(mergeDocuments(t, x).items.k.deleted, true);
+  });
+});
+
+describe("syncCollection: clock skew", () => {
+  const HOUR = 60 * 60 * 1000;
+
+  it("re-adding an item deleted by a device with a fast clock wins", async () => {
+    const cloud = createCloud();
+    const a = createDevice(cloud);
+    const fast = createDevice(cloud);
+    a.add(1);
+    await a.sync();
+    await fast.sync();
+
+    fast.clock.now = HOUR;
+    fast.remove(1);
+    await fast.sync();
+    a.clock.now = 2_000;
+    await a.sync();
+    assert.deepEqual(a.ids(), []);
+
+    a.clock.now = 3_000;
+    a.add(1);
+    await a.sync();
+    await a.sync();
+    await fast.sync();
+    assert.deepEqual(a.ids(), [1]);
+    assert.deepEqual(fast.ids(), [1]);
+  });
+
+  it("deleting an item added by a device with a fast clock sticks", async () => {
+    const cloud = createCloud();
+    const a = createDevice(cloud);
+    const fast = createDevice(cloud);
+    fast.clock.now = HOUR;
+    fast.add(1);
+    await fast.sync();
+    await a.sync();
+
+    a.clock.now = 2_000;
+    a.remove(1);
+    await a.sync();
+    await fast.sync();
+    assert.deepEqual(a.ids(), []);
+    assert.deepEqual(fast.ids(), []);
+  });
+
+  it("changing an item last changed by a device with a fast clock sticks", async () => {
+    const cloud = createCloud();
+    const a = createDevice(cloud);
+    const fast = createDevice(cloud);
+    fast.clock.now = HOUR;
+    fast.add(1);
+    await fast.sync();
+    await a.sync();
+
+    // Read stories are re-stamped in place on every visit.
+    const visited = [{ id: 1, bookmarkedAt: 2_000 }];
+    a.clock.now = 2_000;
+    a.setList(visited);
+    await a.sync();
+    await fast.sync();
+    assert.deepEqual(a.list(), visited);
+    assert.deepEqual(fast.list(), visited);
+  });
+});
+
+describe("syncCollection: changes made during a sync", () => {
+  /** A holds 1 and 2; B added 3 and removed 2, so A's next sync writes its list. */
+  async function pendingPull() {
+    const cloud = createCloud();
+    const a = createDevice(cloud);
+    const b = createDevice(cloud);
+    a.add(1);
+    a.add(2);
+    await a.sync();
+    await b.sync();
+    b.clock.now = 2_000;
+    b.add(3);
+    b.remove(2);
+    await b.sync();
+    a.clock.now = 3_000;
+    const settle = async () => {
+      a.clock.now += 1_000;
+      await a.sync();
+      b.clock.now += 5_000;
+      await b.sync();
+      await a.sync();
+    };
+    return { a, b, settle };
+  }
+
+  it("keeps an item added meanwhile and publishes it next", async () => {
+    const { a, b, settle } = await pendingPull();
+    await a.syncDuring(() => a.add(4));
+    assert.deepEqual(a.ids(), [1, 3, 4]);
+    await settle();
+    assert.deepEqual(a.ids(), [1, 3, 4]);
+    assert.deepEqual(b.ids(), [1, 3, 4]);
+  });
+
+  it("does not bring back an item removed meanwhile", async () => {
+    const { a, b, settle } = await pendingPull();
+    await a.syncDuring(() => a.remove(1));
+    assert.deepEqual(a.ids(), [3]);
+    await settle();
+    assert.deepEqual(a.ids(), [3]);
+    assert.deepEqual(b.ids(), [3]);
+  });
+
+  it("does not undo a clear", async () => {
+    const { a, b, settle } = await pendingPull();
+    await a.syncDuring(() => a.setList([]));
+    // 3 was never on this device, so the clear did not cover it.
+    assert.deepEqual(a.ids(), [3]);
+    await settle();
+    assert.deepEqual(a.ids(), [3]);
+    assert.deepEqual(b.ids(), [3]);
+  });
+
+  it("keeps an item re-added while another device's deletion arrives", async () => {
+    const { a, b, settle } = await pendingPull();
+    await a.syncDuring(() => a.setList([{ id: 2, bookmarkedAt: 3_000 }]));
+    assert.deepEqual(a.ids(), [2, 3]);
+    await settle();
+    assert.deepEqual(a.ids(), [2, 3]);
+    assert.deepEqual(b.ids(), [2, 3]);
   });
 });
 

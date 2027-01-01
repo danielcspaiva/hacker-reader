@@ -8,6 +8,7 @@ import {
   comment,
   hnKeys,
   isAuthError,
+  recordPostedReply,
   requireSession,
 } from "@/lib/hn";
 
@@ -65,6 +66,7 @@ export function useCommentMutation({
         text: postedText,
         children: [],
       };
+      if (replyTarget) recordPostedReply(replyTarget.commentId, newComment);
 
       queryClient.setQueryData<StoryWithComments>(
         hnKeys.story(storyId),

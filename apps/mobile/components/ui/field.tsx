@@ -43,7 +43,8 @@ export function Field({
 // fontSize only: a lineHeight makes iOS TextInput text drift.
 const styles = StyleSheet.create({
   field: {
-    height: 48,
+    minHeight: 48,
+    paddingVertical: 12,
     borderRadius: Radius.control,
     borderCurve: "continuous",
     borderWidth: StyleSheet.hairlineWidth,

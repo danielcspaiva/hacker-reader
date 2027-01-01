@@ -34,7 +34,7 @@ export default function DiscussScreen() {
   const analytics = useAnalytics();
   const queryClient = useQueryClient();
   const valid = !!url && normalizeUrl(url) !== null;
-  const { data, isPending, isError, refetch } = useDiscussions(
+  const { data, isPending, isError, fetchStatus, refetch } = useDiscussions(
     valid ? url : undefined
   );
   const handled = useRef(false);
@@ -75,11 +75,14 @@ export default function DiscussScreen() {
     );
   }
 
-  if (isError) {
+  const isWaitingOffline = isPending && fetchStatus === "paused";
+  if (isError || isWaitingOffline) {
     return (
       <Screen>
         <ErrorState
-          title="Couldn't look up discussions"
+          title={
+            isWaitingOffline ? "You're offline" : "Couldn't look up discussions"
+          }
           onRetry={() => void refetch()}
         />
       </Screen>

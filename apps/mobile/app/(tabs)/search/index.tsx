@@ -19,10 +19,12 @@ import {
   Text,
 } from "@/components/ui";
 import { useAnalytics } from "@/hooks/use-analytics";
+import { useBlockedUsers } from "@/hooks/use-blocked-users";
 import {
   usePrefetchVisibleStories,
   visibleStoryId,
 } from "@/hooks/use-prefetch-visible-stories";
+import { usePullToRefresh } from "@/hooks/use-pull-to-refresh";
 import { useRecentSearches } from "@/hooks/use-recent-searches";
 import { useSearchOptions } from "@/hooks/use-search-options";
 import { useSearchStories } from "@/hooks/use-search-stories";
@@ -94,13 +96,20 @@ export default function SearchScreen() {
     isFetchingNextPage,
     fetchNextPage,
     hasNextPage,
-    isRefetching,
+    fetchStatus,
     refetch,
     isError,
   } = useSearchStories(trimmedQuery, options, isLoaded);
 
-  const stories = data?.pages.flatMap((page) => page.hits) ?? [];
-  const commentHits = data?.pages.flatMap((page) => page.commentHits) ?? [];
+  const pullToRefresh = usePullToRefresh(refetch);
+  const { isBlocked } = useBlockedUsers();
+
+  const stories = (data?.pages.flatMap((page) => page.hits) ?? []).filter(
+    (story) => !story.by || !isBlocked(story.by)
+  );
+  const commentHits = (
+    data?.pages.flatMap((page) => page.commentHits) ?? []
+  ).filter((hit) => !hit.comment.by || !isBlocked(hit.comment.by));
   const prefetchVisibleStories = usePrefetchVisibleStories(visibleStoryId);
   const prefetchVisibleCommentStories = usePrefetchVisibleStories(
     (hit: SearchCommentHit) => hit.storyId
@@ -237,7 +246,10 @@ export default function SearchScreen() {
       </View>
     ) : undefined;
 
-  const emptyState = isError ? (
+  const isWaitingOffline = data === undefined && fetchStatus === "paused";
+  const emptyState = isWaitingOffline ? (
+    <ErrorState title="You're offline" onRetry={() => void refetch()} />
+  ) : isError ? (
     <ErrorState
       title="Search failed"
       message="Something went wrong while searching. Try again."
@@ -342,8 +354,7 @@ export default function SearchScreen() {
         onLoadMore={hasNextPage ? () => void fetchNextPage() : undefined}
         isLoadingMore={isFetchingNextPage}
         onEndReachedThreshold={0.5}
-        refreshing={isRefetching}
-        onRefresh={() => void refetch()}
+        {...pullToRefresh}
       />
     );
   } else {
@@ -363,8 +374,7 @@ export default function SearchScreen() {
         onLoadMore={hasNextPage ? () => void fetchNextPage() : undefined}
         isLoadingMore={isFetchingNextPage}
         onEndReachedThreshold={0.5}
-        refreshing={isRefetching}
-        onRefresh={() => void refetch()}
+        {...pullToRefresh}
       />
     );
   }

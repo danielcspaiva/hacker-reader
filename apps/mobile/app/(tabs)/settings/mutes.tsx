@@ -84,6 +84,9 @@ export default function MutesScreen() {
           <View style={styles.form}>
             <Segmented options={KIND_OPTIONS} value={kind} onChange={setKind} />
             <Field
+              accessibilityLabel={
+                kind === "keyword" ? "Word or phrase to mute" : "Site to mute"
+              }
               placeholder={
                 kind === "keyword" ? "Word or phrase" : "example.com"
               }

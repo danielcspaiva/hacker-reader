@@ -1,7 +1,8 @@
 import { normalizeUrl } from "../../format/url";
 import { ALGOLIA_URL } from "../constants";
-import { fetchJSON } from "../fetch-json";
+import { fetchJSON, HTTPStatusError } from "../fetch-json";
 import type {
+  AlgoliaComment,
   AlgoliaSearchHit,
   AlgoliaSearchResponse,
   AlgoliaStory,
@@ -22,6 +23,22 @@ export async function getStoryWithComments(
   signal?: AbortSignal
 ): Promise<AlgoliaStory> {
   return algoliaJSON<AlgoliaStory>(`/items/${id}`, signal);
+}
+
+/**
+ * A story's comment tree. A story too new for Algolia answers 404: that is an
+ * empty thread here, and Firebase decides whether the story exists.
+ */
+export async function getStoryThread(
+  id: number,
+  signal?: AbortSignal
+): Promise<AlgoliaComment[]> {
+  try {
+    return (await getStoryWithComments(id, signal)).children;
+  } catch (error) {
+    if (error instanceof HTTPStatusError && error.status === 404) return [];
+    throw error;
+  }
 }
 
 export async function searchStories(

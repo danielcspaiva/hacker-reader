@@ -14,6 +14,7 @@ import {
   type BlockedUser,
 } from "@/lib/hn/local/blocked-users";
 import { reportError } from "@/lib/observability/report-error";
+import { localQueryOptions } from "@/lib/query-cache/local-query";
 
 export function useBlockedUsers() {
   const queryClient = useQueryClient();
@@ -31,7 +32,7 @@ export function useBlockedUsers() {
       }
     },
     staleTime: Number.POSITIVE_INFINITY, // local data: only our own mutations change it
-    retry: false,
+    ...localQueryOptions,
   });
 
   const blockedUsernames = new Set(blockedUsers.map((u) => u.username));

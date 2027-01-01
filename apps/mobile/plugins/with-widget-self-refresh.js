@@ -39,6 +39,9 @@ function contractSwift(contract) {
   static let entryCount = ${contract.entryCount}
   /// Gap between the timeline entries pushed to the widget.
   static let entrySpacing: TimeInterval = ${seconds(contract.entrySpacingMinutes)}
+  /// Coarse entries after those, so ages keep moving while the app stays closed.
+  static let tailEntryCount = ${contract.tailEntryCount}
+  static let tailEntrySpacing: TimeInterval = ${seconds(contract.tailEntrySpacingMinutes)}
   /// Stored stories older than this are refetched when the widget asks for a timeline.
   static let staleAfter: TimeInterval = ${seconds(contract.staleAfterMinutes)}
   /// How long until WidgetKit is asked for a new timeline.

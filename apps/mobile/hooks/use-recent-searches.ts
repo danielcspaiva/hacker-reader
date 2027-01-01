@@ -12,6 +12,7 @@ import {
   getRecentSearches,
 } from "@/lib/hn/local/recent-searches";
 import { reportError } from "@/lib/observability/report-error";
+import { localQueryOptions } from "@/lib/query-cache/local-query";
 
 export function useRecentSearches() {
   const queryClient = useQueryClient();
@@ -28,7 +29,7 @@ export function useRecentSearches() {
       }
     },
     staleTime: Number.POSITIVE_INFINITY,
-    retry: false,
+    ...localQueryOptions,
   });
 
   const addMutation = useMutation({

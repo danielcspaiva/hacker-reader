@@ -180,6 +180,7 @@ export function StoryCard({ story, rank }: StoryCardProps) {
                         source={{
                           uri: `https://www.google.com/s2/favicons?domain=${domain}&sz=32`,
                         }}
+                        recyclingKey={domain}
                         style={StyleSheet.absoluteFill}
                         contentFit="contain"
                       />

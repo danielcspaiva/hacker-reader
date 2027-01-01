@@ -41,11 +41,11 @@ export async function removeBookmark(storyId: number): Promise<void> {
   await store.update((bookmarks) => bookmarks.filter((b) => b.id !== storyId));
 }
 
-/** Replaces the list (iCloud sync applying merged changes). */
-export async function replaceBookmarks(
-  bookmarks: BookmarkedStory[]
-): Promise<void> {
-  await store.update(() => bookmarks);
+/** Read-modify-write on the whole list (iCloud sync applying merged changes). */
+export function updateBookmarks(
+  change: (bookmarks: BookmarkedStory[]) => BookmarkedStory[]
+): Promise<BookmarkedStory[]> {
+  return store.update(change);
 }
 
 /** Every stored bookmark with its timestamp. Throws if storage fails. */

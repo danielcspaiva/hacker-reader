@@ -1,16 +1,30 @@
 /**
  * Jump targets between top-level (depth 0) comments. `depths` is the depth of
- * every row in the list; `visibleIndex` is the first row on screen, or -1 when
- * no comment row is visible yet (the story header still fills the screen).
- * Both return a row index, or undefined when there is nowhere to go.
+ * every row in the list; `currentIndex` is the row being read, or -1 while the
+ * story header is. Both return a row index, or undefined when there is nowhere
+ * to go.
  */
+
+/**
+ * The row being read: the last one whose top edge is at or above `line`, or -1
+ * when they all start below it. `rowTop` returns undefined for an unknown row.
+ */
+export function rowAtLine(
+  rowCount: number,
+  line: number,
+  rowTop: (index: number) => number | undefined
+): number {
+  let next = 0;
+  while (next < rowCount && (rowTop(next) ?? Infinity) <= line) next++;
+  return next - 1;
+}
 
 /** The first top-level comment below the current row. */
 export function nextTopLevelIndex(
   depths: readonly number[],
-  visibleIndex: number
+  currentIndex: number
 ): number | undefined {
-  for (let i = Math.max(visibleIndex + 1, 0); i < depths.length; i++) {
+  for (let i = Math.max(currentIndex + 1, 0); i < depths.length; i++) {
     if (depths[i] === 0) return i;
   }
   return undefined;
@@ -22,10 +36,10 @@ export function nextTopLevelIndex(
  */
 export function previousTopLevelIndex(
   depths: readonly number[],
-  visibleIndex: number
+  currentIndex: number
 ): number | undefined {
-  if (visibleIndex < 0) return undefined;
-  const start = Math.min(visibleIndex, depths.length - 1);
+  if (currentIndex < 0) return undefined;
+  const start = Math.min(currentIndex, depths.length - 1);
   // A reply row belongs to the thread that started above it.
   const from = depths[start] === 0 ? start - 1 : start;
   for (let i = from; i >= 0; i--) {

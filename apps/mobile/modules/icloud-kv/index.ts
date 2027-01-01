@@ -15,7 +15,6 @@ export type {
 } from "./types";
 
 interface NativeICloudKV {
-  isAvailable(): boolean;
   getString(key: string): string | null;
   setString(key: string, value: string): void;
   remove(key: string): void;
@@ -42,7 +41,7 @@ const native = requireOptionalNativeModule<NativeICloudKV>("ICloudKV");
 
 export const ICloudKVModule: ICloudKV = native
   ? {
-      isAvailable: () => native.isAvailable(),
+      isAvailable: () => true,
       getString: (key) => native.getString(key),
       setString: (key, value) => native.setString(key, value),
       remove: (key) => native.remove(key),

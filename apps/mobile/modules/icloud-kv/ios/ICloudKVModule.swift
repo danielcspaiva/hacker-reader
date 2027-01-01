@@ -6,7 +6,10 @@ private let onExternalChange = "onExternalChange"
 /// 1 MB per key, 1024 keys). The store has no async API: writes land locally
 /// at once and iCloud uploads them on its own schedule; `synchronize()` only
 /// nudges it. Changes made by other devices arrive as a notification, which is
-/// forwarded to JS as `onExternalChange({ reason, keys })`.
+/// forwarded to JS as `onExternalChange({ reason, keys })`. Signed out of
+/// iCloud, the store still accepts writes and keeps them on the device. There is
+/// no signed-in check: `ubiquityIdentityToken` describes iCloud Drive documents,
+/// not this store.
 public final class ICloudKVModule: Module {
   private var observer: NSObjectProtocol?
 
@@ -16,12 +19,6 @@ public final class ICloudKVModule: Module {
     Name("ICloudKV")
 
     Events(onExternalChange)
-
-    // False when the user is signed out of iCloud or has iCloud Drive off for
-    // the app; the store then still accepts writes but never syncs them.
-    Function("isAvailable") { () -> Bool in
-      FileManager.default.ubiquityIdentityToken != nil
-    }
 
     Function("getString") { (key: String) -> String? in
       self.store.string(forKey: key)

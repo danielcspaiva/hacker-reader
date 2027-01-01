@@ -12,6 +12,7 @@ import {
   hasThreadsToJump,
   nextTopLevelIndex,
   previousTopLevelIndex,
+  rowAtLine,
 } from "@/lib/text/thread-nav";
 
 // Rows: 0:A 1:a1 2:a2 3:B 4:b1 5:C
@@ -43,6 +44,40 @@ describe("thread navigation", () => {
   it("has no previous at the first thread or before any row", () => {
     assert.equal(previousTopLevelIndex(depths, 0), undefined);
     assert.equal(previousTopLevelIndex(depths, -1), undefined);
+  });
+
+  it("finds the row at the reading line", () => {
+    const tops = [300, 400, 500];
+    const at = (line: number) => rowAtLine(3, line, (index) => tops[index]);
+    assert.equal(at(-100), -1);
+    assert.equal(at(299), -1);
+    assert.equal(at(300), 0);
+    assert.equal(at(499), 1);
+    assert.equal(at(9999), 2);
+    assert.equal(
+      rowAtLine(3, 9999, () => undefined),
+      -1
+    );
+  });
+
+  it("moves one thread per press when jumps park rows under the header", () => {
+    const rowTop = (index: number) => index * 50;
+    const topOffset = 108;
+    let scrollOffset = -500;
+    const press = (direction: typeof nextTopLevelIndex) => {
+      const line = scrollOffset + topOffset + 1;
+      const target = direction(depths, rowAtLine(depths.length, line, rowTop));
+      if (target !== undefined) scrollOffset = rowTop(target) - topOffset;
+      return target;
+    };
+    assert.deepEqual(
+      [1, 2, 3, 4].map(() => press(nextTopLevelIndex)),
+      [0, 3, 5, undefined]
+    );
+    assert.deepEqual(
+      [1, 2, 3].map(() => press(previousTopLevelIndex)),
+      [3, 0, undefined]
+    );
   });
 
   it("needs two top-level comments to show the control", () => {

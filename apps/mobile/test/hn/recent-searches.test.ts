@@ -19,6 +19,19 @@ describe("withRecentSearch", () => {
     ]);
   });
 
+  it("replaces the latest entry when the term continues it", () => {
+    const typed = ["po", "Postg", "postgres"].reduce(withRecentSearch, ["a"]);
+    assert.deepEqual(typed, ["postgres", "a"]);
+  });
+
+  it("keeps an older entry the term happens to continue", () => {
+    assert.deepEqual(withRecentSearch(["rust", "go"], "google"), [
+      "google",
+      "rust",
+      "go",
+    ]);
+  });
+
   it("caps the list", () => {
     const many = Array.from({ length: MAX_RECENT_SEARCHES }, (_, i) => `t${i}`);
     const next = withRecentSearch(many, "new");

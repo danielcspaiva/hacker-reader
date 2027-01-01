@@ -122,7 +122,7 @@
         "expo-sharing",
         {
           "ios": {
-            "enabled": true,
+            "enabled": false,
             "appGroupId": "group.com.danielcspaiva.hnclient",
             "extensionBundleIdentifier": "com.danielcspaiva.hnclient.ShareExtension",
             "activationRule": {

@@ -73,6 +73,9 @@ export const ICON_GLYPHS = {
   logout: { ios: "rectangle.portrait.and.arrow.right", android: "logout" },
   trash: { ios: "trash", android: "delete" },
   document: { ios: "doc.text", android: "description" },
+  analytics: { ios: "chart.bar", android: "bar_chart" },
+  privacy: { ios: "hand.raised", android: "back_hand" },
+  problem: { ios: "ladybug", android: "bug_report" },
   code: { ios: "chevron.left.forwardslash.chevron.right", android: "code" },
   // states
   warning: { ios: "exclamationmark.triangle", android: "warning" },
