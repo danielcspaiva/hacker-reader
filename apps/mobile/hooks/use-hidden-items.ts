@@ -8,6 +8,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { hnKeys } from "@/lib/hn";
 import { clearHiddenIds, getHiddenIds, hideId } from "@/lib/hn/local/hidden";
 import { reportError } from "@/lib/observability/report-error";
+import { localQueryOptions } from "@/lib/query-cache/local-query";
 
 export function useHiddenStories() {
   const queryClient = useQueryClient();
@@ -24,7 +25,7 @@ export function useHiddenStories() {
       }
     },
     staleTime: Number.POSITIVE_INFINITY, // local data: only our own mutations change it
-    retry: false,
+    ...localQueryOptions,
   });
 
   const hideMutation = useMutation({

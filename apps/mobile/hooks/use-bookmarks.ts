@@ -1,13 +1,22 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  onlineManager,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
+import { prefetchStory } from "@/hooks/use-story";
 import { hapticImpact, Haptics } from "@/lib/haptics";
-import { getItem, hnKeys, type HNItem } from "@/lib/hn";
+import { getItem, hnKeys, type HNItem, type StoryWithComments } from "@/lib/hn";
 import {
   addBookmark,
   getBookmarkIds,
   removeBookmark,
 } from "@/lib/hn/local/bookmarks";
 import { reportError } from "@/lib/observability/report-error";
+import { resolveBookmarkedStories } from "@/lib/query-cache/bookmarked-stories";
+import { localQueryOptions } from "@/lib/query-cache/local-query";
+import { syncBookmarksWidget } from "@/lib/widgets/sync";
 
 async function readBookmarkIds(): Promise<number[]> {
   try {
@@ -22,7 +31,7 @@ const bookmarkIdsOptions = {
   queryKey: hnKeys.bookmarks(),
   queryFn: readBookmarkIds,
   staleTime: 0, // Always fresh - we want to see updates immediately
-  retry: false,
+  ...localQueryOptions,
 } as const;
 
 /**
@@ -33,7 +42,8 @@ export function useBookmarkIds() {
 }
 
 /**
- * Hook to get all bookmarked stories with full data
+ * Hook to get all bookmarked stories with full data. Offline the cards come
+ * from the saved threads; an error means there are bookmarks but none resolved.
  */
 export function useBookmarks() {
   const queryClient = useQueryClient();
@@ -42,35 +52,26 @@ export function useBookmarks() {
     queryKey: hnKeys.bookmarkedStories(),
     queryFn: async ({ signal }) => {
       const ids = await readBookmarkIds();
-
-      // Fetch stories in parallel, trying cache first. One failed fetch must
-      // not empty the whole list, so settle them all and only fail when none
-      // resolved.
-      const settled = await Promise.allSettled(
-        ids.map(async (id) => {
-          // Try to get from cache first
-          const cached = queryClient.getQueryData<HNItem>(hnKeys.item(id));
-          if (cached) return cached;
-
-          // Fetch from API if not cached
+      return resolveBookmarkedStories(ids, {
+        isOnline: () => onlineManager.isOnline(),
+        cachedItem: (id) => queryClient.getQueryData<HNItem>(hnKeys.item(id)),
+        fetchItem: async (id) => {
           const item = await getItem(id, signal);
           if (item) queryClient.setQueryData(hnKeys.item(id), item);
           return item;
-        })
-      );
-
-      const failed = settled.find(
-        (r): r is PromiseRejectedResult => r.status === "rejected"
-      );
-      if (failed && settled.every((r) => r.status === "rejected")) {
-        throw failed.reason;
-      }
-      return settled.flatMap((r) =>
-        r.status === "fulfilled" && r.value ? [r.value] : []
-      );
+        },
+        savedThread: (id) =>
+          queryClient.getQueryData<StoryWithComments>(hnKeys.story(id)),
+        shownItem: (id) =>
+          queryClient
+            .getQueryData<HNItem[]>(hnKeys.bookmarkedStories())
+            ?.find((story) => story.id === id),
+      });
     },
     staleTime: 0, // Always fresh
-    retry: false,
+    ...localQueryOptions,
+    // Off by default with networkMode "always"; fills in what offline left out.
+    refetchOnReconnect: true,
   });
 }
 
@@ -118,6 +119,12 @@ export function useBookmarkMutation() {
         queryClient.setQueryData(hnKeys.bookmarks(), context.previousIds);
       }
       reportError(error, { operation: "bookmark", storyId });
+    },
+    onSuccess: (_data, { storyId, add }) => {
+      // Keep the Bookmarks home screen widget in step with the list.
+      syncBookmarksWidget({ force: true });
+      // Save the thread so the bookmark reads offline.
+      if (add) void prefetchStory(queryClient, storyId);
     },
     onSettled: () => {
       // Refetch to ensure consistency

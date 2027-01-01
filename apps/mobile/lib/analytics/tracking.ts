@@ -6,14 +6,24 @@
  */
 
 import * as Application from "expo-application";
-import { usePostHog } from "posthog-react-native";
+import { PostHogPersistedProperty, usePostHog } from "posthog-react-native";
 import { Platform } from "react-native";
 
-import type { StoryCategory } from "@/lib/hn";
+import type {
+  SearchDateRange,
+  SearchScope,
+  SearchSort,
+  StoryCategory,
+} from "@/lib/hn";
 import { reportError } from "@/lib/observability/report-error";
+import type { TextSize } from "@/lib/text/text-size";
+import type { WidgetKind } from "@/lib/widgets/tap";
 
 import { AnalyticsEvent } from "./posthog-events";
 import { AnalyticsProperty } from "./posthog-properties";
+
+/** Where a submission started: a menu, the profile tab, or a shared link. */
+export type SubmitSource = "feed_menu" | "profile" | "share";
 
 export type WidgetSize = "small" | "medium" | "large" | "accessory";
 
@@ -52,10 +62,19 @@ export interface EventProperties {
     [AnalyticsProperty.PAGE_NUMBER]: number;
   };
 
+  [AnalyticsEvent.PAST_FRONT_PAGE_VIEWED]: {
+    [AnalyticsProperty.DAY]: string;
+  };
+
   // Search
   [AnalyticsEvent.SEARCH_PERFORMED]: {
     [AnalyticsProperty.QUERY]: string;
     [AnalyticsProperty.RESULTS_COUNT]: number;
+    [AnalyticsProperty.SEARCH_SORT]: SearchSort;
+    [AnalyticsProperty.SEARCH_SCOPE]: SearchScope;
+    [AnalyticsProperty.SEARCH_DATE_RANGE]: SearchDateRange;
+    [AnalyticsProperty.SEARCH_MIN_POINTS]: number;
+    [AnalyticsProperty.SEARCH_HAS_AUTHOR]: boolean;
   };
   [AnalyticsEvent.SEARCH_RESULT_CLICKED]: {
     [AnalyticsProperty.QUERY]: string;
@@ -84,6 +103,23 @@ export interface EventProperties {
   [AnalyticsEvent.STORY_HIDDEN]: {
     [AnalyticsProperty.STORY_ID]: number;
   };
+  [AnalyticsEvent.STORY_MARKED_READ]: {
+    [AnalyticsProperty.STORY_ID]: number;
+  };
+  [AnalyticsEvent.STORY_MARKED_UNREAD]: {
+    [AnalyticsProperty.STORY_ID]: number;
+  };
+  [AnalyticsEvent.NEXT_NEW_COMMENT_TAPPED]: {
+    [AnalyticsProperty.STORY_ID]: number;
+    [AnalyticsProperty.NEW_COMMENT_COUNT]: number;
+  };
+  [AnalyticsEvent.MUTE_ADDED]: {
+    [AnalyticsProperty.MUTE_KIND]: "keyword" | "domain";
+    [AnalyticsProperty.MUTE_SOURCE]: "story_card" | "story_detail" | "settings";
+  };
+  [AnalyticsEvent.MUTE_REMOVED]: {
+    [AnalyticsProperty.MUTE_KIND]: "keyword" | "domain";
+  };
   [AnalyticsEvent.STORY_FLAGGED]: {
     [AnalyticsProperty.STORY_ID]: number;
   };
@@ -105,6 +141,20 @@ export interface EventProperties {
     [AnalyticsProperty.COMMENT_ID]: number;
   };
 
+  // Submitting & sharing in
+  [AnalyticsEvent.STORY_SUBMITTED]: {
+    [AnalyticsProperty.SUBMIT_KIND]: "link" | "text";
+    [AnalyticsProperty.SUBMIT_SOURCE]: SubmitSource;
+  };
+  [AnalyticsEvent.SUBMIT_DUPLICATE_FOUND]: {
+    [AnalyticsProperty.STORY_ID]: number;
+    [AnalyticsProperty.SUBMIT_SOURCE]: SubmitSource;
+  };
+  [AnalyticsEvent.SHARE_EXTENSION_OPENED]: Record<string, never>;
+  [AnalyticsEvent.DISCUSSION_FOUND]: {
+    [AnalyticsProperty.DISCUSSION_COUNT]: number;
+  };
+
   // Authentication
   [AnalyticsEvent.LOGIN_INITIATED]: Record<string, never>;
   [AnalyticsEvent.LOGIN_COMPLETED]: {
@@ -118,11 +168,33 @@ export interface EventProperties {
     to_theme: "light" | "dark" | "system";
   };
   [AnalyticsEvent.SETTINGS_VIEWED]: Record<string, never>;
+  [AnalyticsEvent.TEXT_SIZE_CHANGED]: {
+    from_size: TextSize;
+    to_size: TextSize;
+  };
+
+  // iCloud sync
+  [AnalyticsEvent.ICLOUD_SYNC_TOGGLED]: {
+    [AnalyticsProperty.SYNC_ENABLED]: boolean;
+  };
+  [AnalyticsEvent.ICLOUD_SYNC_COMPLETED]: {
+    [AnalyticsProperty.SYNC_PULLED_COUNT]: number;
+    [AnalyticsProperty.SYNC_REMOVED_COUNT]: number;
+    [AnalyticsProperty.SYNC_PUSHED_COUNT]: number;
+    [AnalyticsProperty.SYNC_TRIMMED_COUNT]: number;
+    [AnalyticsProperty.SYNC_PROBLEM_COUNT]: number;
+  };
 
   // Widget Interactions
+  // Offline
+  [AnalyticsEvent.OFFLINE_BANNER_SHOWN]: Record<string, never>;
+
   [AnalyticsEvent.WIDGET_TAPPED]: {
     [AnalyticsProperty.WIDGET_SIZE]: WidgetSize;
-    [AnalyticsProperty.STORY_ID]: number;
+    [AnalyticsProperty.WIDGET_KIND]?: WidgetKind;
+    [AnalyticsProperty.CATEGORY]?: StoryCategory;
+    /** Absent for header and background taps. */
+    [AnalyticsProperty.STORY_ID]?: number;
   };
 }
 
@@ -167,30 +239,9 @@ export function trackEvent<E extends keyof EventProperties>(
 }
 
 /**
- * Identify user with PostHog
- */
-export function identifyUser(
-  posthog: ReturnType<typeof usePostHog>,
-  username: string,
-  properties?: {
-    [AnalyticsProperty.USER_KARMA]?: number;
-    [AnalyticsProperty.ACCOUNT_AGE_DAYS]?: number;
-  }
-) {
-  if (!posthog) {
-    console.warn("[Analytics] PostHog not initialized");
-    return;
-  }
-
-  try {
-    posthog.identify(username, properties);
-  } catch (error) {
-    reportError(error, { operation: "identifyUser" });
-  }
-}
-
-/**
- * Reset user identity (call on logout)
+ * Reset user identity (call on logout). A plain `reset()` also clears the
+ * opt-out and restarts session replay, so the choice is kept; passing a list
+ * replaces the SDK's default one, hence the other three.
  */
 export function resetUser(posthog: ReturnType<typeof usePostHog>) {
   if (!posthog) {
@@ -199,7 +250,12 @@ export function resetUser(posthog: ReturnType<typeof usePostHog>) {
   }
 
   try {
-    posthog.reset();
+    posthog.reset([
+      PostHogPersistedProperty.InstalledAppBuild,
+      PostHogPersistedProperty.InstalledAppVersion,
+      PostHogPersistedProperty.DeviceId,
+      PostHogPersistedProperty.OptedOut,
+    ]);
   } catch (error) {
     reportError(error, { operation: "resetUser" });
   }

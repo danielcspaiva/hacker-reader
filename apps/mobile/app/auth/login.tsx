@@ -5,13 +5,13 @@ import { type ComponentRef, useRef, useState } from "react";
 import { ActivityIndicator, StyleSheet, TextInput, View } from "react-native";
 
 import { GuidelinesContent } from "@/components/guidelines-content";
-import { Button, Field, Icon, Text } from "@/components/ui";
+import { Button, Field, Icon, ScrollScreen, Text } from "@/components/ui";
 import { GUIDELINES_ACCEPTED_KEY } from "@/constants/app-config";
-import { GUTTER, Radius, withAlpha } from "@/constants/theme";
+import { Radius, withAlpha } from "@/constants/theme";
 import { useHNAuth } from "@/contexts/hn-auth-context";
 import { useExternalLink } from "@/hooks/use-external-link";
 import { useTheme } from "@/hooks/use-theme";
-import { isCookieMap } from "@/lib/hn";
+import { describeLoginError, isCookieMap } from "@/lib/hn";
 import * as HNWriteAPI from "@/lib/hn/web/write-api";
 import { reportError } from "@/lib/observability/report-error";
 
@@ -73,9 +73,9 @@ export default function LoginModal() {
         router.replace("/(tabs)/profile");
       }
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Login failed. Please try again."
-      );
+      const { message, report } = describeLoginError(err);
+      if (report) reportError(err, { operation: "login" });
+      setError(message);
     } finally {
       setLoading(false);
     }
@@ -93,7 +93,7 @@ export default function LoginModal() {
   const canSubmit = username.length > 0 && password.length > 0 && !loading;
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <>
       <Stack.Screen
         options={{
           headerTitle:
@@ -112,7 +112,7 @@ export default function LoginModal() {
       ) : null}
 
       {guidelinesAccepted === true ? (
-        <View style={styles.form}>
+        <ScrollScreen gap={20} automaticallyAdjustKeyboardInsets>
           {error ? (
             <View
               accessibilityRole="alert"
@@ -134,6 +134,7 @@ export default function LoginModal() {
             </Text>
             <Field
               style={error ? { borderColor: colors.danger } : undefined}
+              accessibilityLabel="Username"
               placeholder="Your HN username"
               value={username}
               onChangeText={setUsername}
@@ -155,6 +156,7 @@ export default function LoginModal() {
             <Field
               ref={passwordRef}
               style={error ? { borderColor: colors.danger } : undefined}
+              accessibilityLabel="Password"
               placeholder="Your password"
               value={password}
               onChangeText={setPassword}
@@ -196,22 +198,20 @@ export default function LoginModal() {
               this app.
             </Text>
           </View>
-        </View>
+        </ScrollScreen>
       ) : null}
 
       {guidelinesAccepted === null ? (
-        <View style={styles.loading}>
+        <View style={[styles.loading, { backgroundColor: colors.background }]}>
           <ActivityIndicator size="large" color={colors.primary} />
         </View>
       ) : null}
-    </View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
   flex: { flex: 1 },
-  form: { padding: GUTTER, gap: 20 },
   group: { gap: 8 },
   error: {
     flexDirection: "row",

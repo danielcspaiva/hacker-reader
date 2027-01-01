@@ -3,7 +3,7 @@ export { Button } from "./button";
 export { Card, type CardProps } from "./card";
 export { EmptyState } from "./empty-state";
 export { Field } from "./field";
-export { Icon, INLINE_ICON_SIZE } from "./icon";
+export { Icon } from "./icon";
 export { ICON_GLYPHS, tabIcon, type IconName } from "./icon-names";
 export { IconTile } from "./icon-tile";
 export { ListRow, ListSlot } from "./list-row";

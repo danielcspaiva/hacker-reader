@@ -974,14 +974,14 @@ Learn from the code, contribute, or fork it: github.com/yourusername/hn-client
 
 | Feature               | Free HN Clients | Paid HN Clients | HN Reader   |
 | --------------------- | --------------- | --------------- | ----------- |
-| **Core Reading**      |                 |                 |  FREE       |
-| **Native iOS Design** | � Outdated      |                 |  Modern     |
-| **Widgets**           | L               | � Basic         |  3 Sizes    |
-| **AI Summaries**      | L               | L               |  Unique     |
-| **Daily Digest**      | L               | L               |  Unique     |
-| **Open Source**       | � Some          | L               |  MIT        |
+| **Core Reading**      |                |                |  FREE      |
+| **Native iOS Design** | � Outdated     |                |  Modern   |
+| **Widgets**           | L               | � Basic        |  3 Sizes   |
+| **AI Summaries**      | L               | L               |  Unique   |
+| **Daily Digest**      | L               | L               |  Unique   |
+| **Open Source**       | � Some         | L               |  MIT      |
 | **Pricing**           | Free            | $3-10 one-time  | $5 or $1/mo |
-| **Active Dev**        | � Sporadic      | � Slow          |  Regular    |
+| **Active Dev**        | � Sporadic     | � Slow         |  Regular  |
 
 **Competitive Advantage**: Only HN client with AI features + open source + modern iOS design.
 

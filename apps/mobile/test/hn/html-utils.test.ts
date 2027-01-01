@@ -58,10 +58,10 @@ describe("stripHTML (also pins the private decodeEntities)", () => {
     assert.equal(stripHTML("<p>hi</p>  "), "hi");
   });
 
-  it("leaves other tags (e.g. <pre><code>) untouched", () => {
+  it("unwraps code blocks and inline code, keeping escaped tags in the code", () => {
     assert.equal(
-      stripHTML("<pre><code>x</code></pre>"),
-      "<pre><code>x</code></pre>"
+      stripHTML("run <code>ls</code><p><pre><code>&lt;pre&gt;\nx</code></pre>"),
+      "run ls\n\n<pre>\nx"
     );
   });
 });
@@ -100,7 +100,7 @@ describe("parseHTMLWithLinks", () => {
     ]);
   });
 
-  it("extracts <pre><code> blocks and inline <code>; whitespace-only text between is dropped", () => {
+  it("extracts <pre><code> blocks and inline <code>, keeping the break between them", () => {
     assert.deepEqual(
       parseHTMLWithLinks(
         "run <code>ls</code><p><pre><code>a &lt; b\nc</code></pre>"
@@ -108,19 +108,21 @@ describe("parseHTMLWithLinks", () => {
       [
         { type: "text", content: "run " },
         { type: "code", content: "ls" },
+        { type: "text", content: "\n\n" },
         { type: "code", content: "a < b\nc" },
       ]
     );
   });
 
-  it("drops whitespace-only text segments between parts", () => {
+  it("keeps whitespace-only text between parts", () => {
     const parts = parseHTMLWithLinks(
       `<a href="https://a.dev">a</a> <a href="https://b.dev">b</a>`
     );
-    assert.deepEqual(
-      parts?.map((p) => p.type),
-      ["link", "link"]
-    );
+    assert.deepEqual(parts, [
+      { type: "link", content: "a", url: "https://a.dev" },
+      { type: "text", content: " " },
+      { type: "link", content: "b", url: "https://b.dev" },
+    ]);
   });
 
   it("KNOWN QUIRK: link labels containing tags (e.g. <i>) are not matched as links", () => {

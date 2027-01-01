@@ -9,11 +9,11 @@ import { ThemeToggle } from "./(components)/theme-toggle";
 
 const REPO_URL = "https://github.com/danielcspaiva/hacker-reader";
 
-// The 1.4 App Store screenshots, in store order; alt text is their caption.
+// App Store screenshots taken on 1.4, in store order; alt text is their caption.
 const TOUR = [
   {
     src: "store-feed",
-    alt: "A calm, native HN reader. Top, New, Ask, Show and Jobs, with thumbnails and site icons.",
+    alt: "A calm, native HN reader. Ranked cards with thumbnails and site icons.",
   },
   {
     src: "store-story",
@@ -43,8 +43,8 @@ const TOUR = [
 
 const FEATURES: { title: string; body: string; icon: ReactNode }[] = [
   {
-    title: "Five feeds",
-    body: "Top, New, Ask, Show and Jobs. Numbered cards with the site's icon, a thumbnail when the page has one, points and comments.",
+    title: "Six feeds, and every past day",
+    body: "Top, Best, New, Ask, Show and Jobs, plus any past day's front page. Stories you have read are dimmed, and new comments are counted.",
     icon: <path d="M4 6h16M4 12h16M4 18h10" />,
   },
   {
@@ -54,35 +54,52 @@ const FEATURES: { title: string; body: string; icon: ReactNode }[] = [
   },
   {
     title: "Threads you can follow",
-    body: "Nested comments with quiet orange depth rails. Tap a comment's header to collapse its replies.",
+    body: "Nested comments with quiet orange depth rails. Collapse a thread, jump to the next one, and see which comments are new.",
     icon: <path d="M5 5v14m0-9h6a3 3 0 0 1 3 3v6m0-6h5" />,
   },
   {
     title: "Home and Lock Screen widgets",
-    body: "Small, Medium, Large and Lock Screen widgets that refresh themselves when stories go stale, even with the app closed.",
+    body: "Pick a feed for each Stories widget, or keep your bookmarks on the Home Screen. Stories refresh themselves, even with the app closed.",
     icon: <path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />,
   },
   {
-    title: "Search and bookmarks",
-    body: "Search Hacker News stories by keyword, and save any story for later. No account needed for either.",
+    title: "Search and mute",
+    body: "Search stories and comments by date, points or author. Mute the words and sites you would rather not see.",
     icon: (
       <path d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15zm5.3-2.2L21 21" />
     ),
   },
   {
     title: "Your HN account",
-    body: "Sign in with a native form to upvote, comment and reply. Your password goes straight to Hacker News and is never stored.",
+    body: "Sign in with a native form to upvote, comment, reply and submit. Your password goes straight to Hacker News and is never stored.",
     icon: <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 8a7 7 0 0 1 14 0" />,
+  },
+  {
+    title: "Reads offline",
+    body: "Feeds, the stories you opened and your bookmarked threads are saved on the device, comments included.",
+    icon: <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 20h14" />,
+  },
+  {
+    title: "In sync with iCloud",
+    body: "Bookmarks, read history and mutes follow you between iPhone and iPad through your own iCloud account.",
+    icon: (
+      <path d="M7 18a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.6-1.2A4.6 4.6 0 0 1 17 18z" />
+    ),
+  },
+  {
+    title: "At home on iPad",
+    body: "The list and the open story sit side by side, with lines that stay a comfortable width.",
+    icon: <path d="M3 5h18v14H3zM10 5v14" />,
   },
 ];
 
 const WHATS_NEW = [
-  "A complete redesign: white cards on warm grey in Light Mode, warm charcoal in Dark Mode",
-  "Numbered story cards with square thumbnails and site icons",
-  "Serif story pages with large link previews",
-  "Comment threads with orange depth rails, much faster on 1,000+ comment stories",
-  "Rebuilt Home Screen widgets and a new Lock Screen widget",
-  "A launch screen that matches Light and Dark Mode",
+  "Offline reading: feeds, opened stories and bookmarked threads open without a connection",
+  "iCloud sync for bookmarks, read history, mutes, blocked users and hidden posts",
+  "Choose which feed each Stories widget shows (iOS 17 or later)",
+  "A new Bookmarks widget for the Home Screen",
+  "Comments in the same order as on Hacker News",
+  "A switch to turn off usage data",
 ];
 
 function Section({
@@ -165,9 +182,9 @@ export default function Home() {
                 Hacker News, like it deserves.
               </h1>
               <p className="max-w-xl text-xl leading-relaxed text-muted-foreground">
-                A calm, native Hacker News reader for iPhone. Clean white cards
-                by day, warm charcoal at night, serif story pages and widgets
-                that keep the front page on your Home Screen.
+                A calm, native Hacker News reader for iPhone and iPad. Clean
+                white cards by day, warm charcoal at night, serif story pages
+                and widgets that keep the front page on your Home Screen.
               </p>
               <div className="flex flex-wrap items-center gap-5">
                 <AppStoreBadge />
@@ -215,7 +232,7 @@ export default function Home() {
               and widgets, in Light and Dark Mode.
             </p>
           </div>
-          <div className="no-scrollbar mt-12 flex snap-x snap-mandatory gap-5 overflow-x-auto px-6 pb-4 sm:px-10 lg:px-[max(2.5rem,calc((100vw-72rem)/2+2.5rem))]">
+          <div className="no-scrollbar mt-12 flex snap-x snap-mandatory gap-5 scroll-px-6 overflow-x-auto px-6 pb-4 sm:scroll-px-10 sm:px-10 lg:scroll-px-[max(2.5rem,calc((100vw-72rem)/2+2.5rem))] lg:px-[max(2.5rem,calc((100vw-72rem)/2+2.5rem))]">
             {TOUR.map((shot) => (
               <div
                 key={shot.src}
@@ -270,10 +287,10 @@ export default function Home() {
           <div className="mx-auto grid max-w-6xl items-center gap-14 px-6 sm:px-10 lg:grid-cols-[1fr_0.8fr]">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ink">
-                What&apos;s new in 1.4
+                What&apos;s new in 1.6
               </p>
               <h2 className="mt-3 text-balance font-serif text-4xl font-semibold leading-tight sm:text-5xl">
-                Freshly redesigned.
+                Yours, even offline.
               </h2>
               <ul className="mt-10 space-y-4">
                 {WHATS_NEW.map((item) => (

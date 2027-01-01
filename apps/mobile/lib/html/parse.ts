@@ -13,6 +13,7 @@ export function stripHTML(html: string): string {
       .replace(/<i>(.*?)<\/i>/g, "$1")
       .replace(/<b>(.*?)<\/b>/g, "$1")
       .replace(/<a[^>]*>(.*?)<\/a>/g, "$1")
+      .replace(/<\/?(?:pre|code)>/g, "")
   ).trim();
 }
 
@@ -36,7 +37,7 @@ export function parseHTMLWithLinks(html?: string): ParsedHTMLPart[] | null {
       const textBefore = decodeEntities(
         processed.substring(lastIndex, match.index)
       );
-      if (textBefore.trim()) {
+      if (textBefore) {
         parts.push({ type: "text", content: textBefore });
       }
     }

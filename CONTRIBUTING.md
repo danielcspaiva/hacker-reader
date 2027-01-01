@@ -25,7 +25,7 @@ This project and everyone participating in it is expected to uphold a respectful
 
 ### Prerequisites
 
-- Node.js 18 or newer
+- Node.js 22 or newer
 - pnpm 12 (pinned via `packageManager`)
 - Xcode (for iOS development) or Android Studio (for Android)
 - Git
@@ -90,9 +90,9 @@ hn-client/
 The mobile app contains all HN API clients, authentication, and utilities in `apps/mobile/lib/` (`hn/`, `format/`, `html/`):
 
 ```typescript
+import { timeAgo } from "@/lib/format/time";
 // Import from the app's lib (mobile app only)
 import { getCategoryStoryIds, SecureSession, type HNItem } from "@/lib/hn";
-import { timeAgo } from "@/lib/format/time";
 ```
 
 The web app will have its own implementation when AI backend features are added.

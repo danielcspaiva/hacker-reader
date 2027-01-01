@@ -5,7 +5,9 @@ import {
 } from "react-native";
 
 import { Fonts, type ThemeColors } from "@/constants/theme";
+import { useTextSize } from "@/contexts/text-size-context";
 import { useTheme } from "@/hooks/use-theme";
+import { scaleFont } from "@/lib/text/text-size";
 
 /**
  * Type scale sized to iOS text styles (Large Title, Title 2, Headline, Body,
@@ -42,6 +44,12 @@ export interface TextProps extends RNTextProps {
   numeric?: boolean;
   /** New York serif (iOS). For story titles on the detail hero. */
   serif?: boolean;
+  /**
+   * Follows the Text Size setting (size and line height). For reading content:
+   * story titles, story text, comment bodies. Not for chrome. Stacks on top of
+   * iOS Dynamic Type.
+   */
+  scalable?: boolean;
 }
 
 const WEIGHT = {
@@ -87,6 +95,17 @@ const styles = StyleSheet.create({
   serif: { fontFamily: Fonts?.serif },
 });
 
+/**
+ * Display sizes start large, so like iOS's own title styles they grow less than
+ * body text. Without a cap, long words in a headline break mid-word.
+ */
+const MAX_FONT_SCALE: Partial<Record<TextVariant, number>> = {
+  hero: 1.6,
+  display: 1.6,
+  headline: 1.8,
+  title: 2.4,
+};
+
 const TONE_COLOR = {
   default: "foreground",
   muted: "mutedForeground",
@@ -103,14 +122,28 @@ export function Text({
   weight,
   numeric,
   serif,
+  scalable,
   style,
   ...rest
 }: TextProps) {
   const { colors } = useTheme();
+  const { scale } = useTextSize();
+  const metrics =
+    scalable && scale !== 1 ? StyleSheet.flatten(styles[variant]) : null;
   return (
     <RNText
+      maxFontSizeMultiplier={MAX_FONT_SCALE[variant]}
       style={[
         styles[variant],
+        metrics
+          ? {
+              fontSize: scaleFont(metrics.fontSize ?? 17, scale),
+              lineHeight:
+                metrics.lineHeight === undefined
+                  ? undefined
+                  : scaleFont(metrics.lineHeight, scale),
+            }
+          : null,
         numeric ? styles.numeric : null,
         serif ? styles.serif : null,
         weight ? { fontWeight: WEIGHT[weight] } : null,

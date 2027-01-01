@@ -13,13 +13,18 @@ const store = createJsonListStore({
   storage: AsyncStorage,
 });
 
-/** Puts `term` first, dropping a case-insensitive duplicate and the overflow. */
+/**
+ * Puts `term` first, dropping a case-insensitive duplicate, the overflow, and
+ * the latest entry when `term` continues it: a pause while typing "postgres"
+ * saves "postg" first. Older entries are real searches and stay.
+ */
 export function withRecentSearch(terms: string[], term: string): string[] {
   const lower = term.toLowerCase();
-  return [term, ...terms.filter((item) => item.toLowerCase() !== lower)].slice(
-    0,
-    MAX_RECENT_SEARCHES
-  );
+  const older = terms.filter((item, index) => {
+    const saved = item.toLowerCase();
+    return index === 0 ? !lower.startsWith(saved) : saved !== lower;
+  });
+  return [term, ...older].slice(0, MAX_RECENT_SEARCHES);
 }
 
 /** Throws if storage fails. */

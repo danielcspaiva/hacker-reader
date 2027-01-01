@@ -56,6 +56,19 @@ function filterAlgoliaCommentsByHNKids(
   return comments.filter((comment) => hnKidsSet.has(comment.id));
 }
 
+/**
+ * Top-level comments in HN's ranked order (`kids`). Algolia returns them by id.
+ * Comments HN does not list come last, in their existing order.
+ */
+export function orderByHNKids(
+  comments: readonly Comment[],
+  kids: readonly number[] | undefined
+): Comment[] {
+  const ranks = new Map((kids ?? []).map((id, index) => [id, index]));
+  const rankOf = (comment: Comment) => ranks.get(comment.id) ?? ranks.size;
+  return [...comments].sort((a, b) => rankOf(a) - rankOf(b));
+}
+
 export interface AlgoliaMerge {
   comments: Comment[];
   missingIds: number[];

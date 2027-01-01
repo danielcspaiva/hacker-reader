@@ -21,9 +21,7 @@
 
 import { usePostHog } from "posthog-react-native";
 
-import { AnalyticsProperty } from "@/lib/analytics/posthog-properties";
 import {
-  identifyUser,
   resetUser,
   trackEvent,
   type EventProperties,
@@ -36,17 +34,6 @@ export interface Analytics {
   track: <E extends keyof EventProperties>(
     event: E,
     properties?: EventProperties[E]
-  ) => void;
-
-  /**
-   * Identify the current user
-   */
-  identify: (
-    username: string,
-    properties?: {
-      [AnalyticsProperty.USER_KARMA]?: number;
-      [AnalyticsProperty.ACCOUNT_AGE_DAYS]?: number;
-    }
   ) => void;
 
   /**
@@ -73,23 +60,12 @@ export function useAnalytics(): Analytics {
     trackEvent(posthog, event, properties);
   };
 
-  const identify = (
-    username: string,
-    properties?: {
-      [AnalyticsProperty.USER_KARMA]?: number;
-      [AnalyticsProperty.ACCOUNT_AGE_DAYS]?: number;
-    }
-  ) => {
-    identifyUser(posthog, username, properties);
-  };
-
   const reset = () => {
     resetUser(posthog);
   };
 
   return {
     track,
-    identify,
     reset,
     isReady: !!posthog,
   };

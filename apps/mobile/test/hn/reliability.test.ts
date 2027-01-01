@@ -17,6 +17,7 @@ import {
   deleteComment,
   flag,
   login,
+  submit,
   unvote,
   vote,
 } from "@/lib/hn/web/write-api";
@@ -48,6 +49,15 @@ function fetchThrowsNetworkError(): void {
   setFetch(async () => {
     throw new TypeError("Network request failed");
   });
+}
+
+/** Headers arrive, then the connection drops while the body is read. */
+function brokenBody(): Response {
+  const response = new Response();
+  response.text = async () => {
+    throw new TypeError("Network request failed");
+  };
+  return response;
 }
 
 let fake: ReturnType<typeof installFetch> | undefined;
@@ -504,6 +514,18 @@ describe("comment reliability", () => {
     assert.equal(calls, 2);
   });
 
+  it("a connection lost while reading the POST's answer is UNCONFIRMED", async () => {
+    let calls = 0;
+    setFetch(async () => {
+      calls++;
+      if (calls === 1) return new Response(FORM);
+      return brokenBody();
+    });
+    const err = await rejection(comment(50, "hi", fakeSession()));
+    assert.equal(err.code, "UNCONFIRMED");
+    assert.equal(calls, 2);
+  });
+
   it("a 5xx on the POST is UNCONFIRMED", async () => {
     fake = installFetch([{ body: FORM }, { status: 502 }]);
     assert.equal(
@@ -565,6 +587,23 @@ describe("comment reliability", () => {
       "CANNOT_COMMENT"
     );
     assert.equal(fake.calls.length, 1);
+  });
+});
+
+describe("submit reliability", () => {
+  it("a connection lost while reading the POST's answer is UNCONFIRMED", async () => {
+    let calls = 0;
+    setFetch(async () => {
+      calls++;
+      return calls === 1
+        ? new Response(`<input type="hidden" name="fnid" value="FN1">`)
+        : brokenBody();
+    });
+    const err = await rejection(
+      submit({ title: "T", text: "hello" }, fakeSession())
+    );
+    assert.equal(err.code, "UNCONFIRMED");
+    assert.equal(calls, 2);
   });
 });
 

@@ -14,11 +14,36 @@ export interface KeyValueStorage {
   removeItem(key: string): Promise<void>;
 }
 
+type WriteListener = (storageKey: string) => void;
+const writeListeners = new Set<WriteListener>();
+
+/**
+ * Calls `listener` with the storage key after any store writes or clears.
+ * iCloud sync uses it to notice local changes without touching each write path.
+ */
+export function subscribeToStoreWrites(listener: WriteListener): () => void {
+  writeListeners.add(listener);
+  return () => {
+    writeListeners.delete(listener);
+  };
+}
+
+function notifyWrite(storageKey: string) {
+  for (const listener of writeListeners) {
+    try {
+      listener(storageKey);
+    } catch {
+      // A listener must never fail a store write.
+    }
+  }
+}
+
 export interface JsonListStore<T> {
   /** Current records; malformed entries are dropped. Throws if storage fails or the JSON is corrupt. */
   read(): Promise<T[]>;
   /** Serialized read-modify-write. Returns the list that was written. */
   update(change: (items: T[]) => T[]): Promise<T[]>;
+  /** Empties the list, queued behind any update still running. */
   clear(): Promise<void>;
 }
 
@@ -39,14 +64,15 @@ export function createJsonListStore<T>({
     return Array.isArray(parsed) ? parsed.filter(guard) : [];
   }
 
-  // Writes queue behind each other so two quick taps can't lose an update.
+  // Writes queue behind each other so two quick taps can't lose an update, and
+  // an update already running can't bring a cleared list back.
   let queue: Promise<unknown> = Promise.resolve();
 
-  function update(change: (items: T[]) => T[]): Promise<T[]> {
+  function enqueue<R>(write: () => Promise<R>): Promise<R> {
     const run = queue.then(async () => {
-      const next = change(await read());
-      await storage.setItem(key, JSON.stringify(next));
-      return next;
+      const result = await write();
+      notifyWrite(key);
+      return result;
     });
     queue = run.catch(() => {});
     return run;
@@ -54,9 +80,12 @@ export function createJsonListStore<T>({
 
   return {
     read,
-    update,
-    async clear() {
-      await storage.removeItem(key);
-    },
+    update: (change) =>
+      enqueue(async () => {
+        const next = change(await read());
+        await storage.setItem(key, JSON.stringify(next));
+        return next;
+      }),
+    clear: () => enqueue(() => storage.removeItem(key)),
   };
 }

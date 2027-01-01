@@ -16,6 +16,7 @@ import { timeAgo } from "@/lib/format/time";
 import { hapticSelection } from "@/lib/haptics";
 import type { Comment as CommentType } from "@/lib/hn";
 
+import { commentAccessibilityLabel } from "./comment-label";
 import { HTMLText } from "./html-text";
 
 const MAX_RAILS = 5;
@@ -29,6 +30,8 @@ interface CommentItemProps {
   replyCount: number;
   isCollapsed: boolean;
   isOP: boolean;
+  /** Posted since your previous visit. */
+  isNew?: boolean;
   isHighlighted?: boolean;
   onToggleCollapse: (comment: CommentType) => void;
   onOpenActions: (comment: CommentType) => void;
@@ -45,6 +48,7 @@ export function CommentItem({
   replyCount,
   isCollapsed,
   isOP,
+  isNew = false,
   isHighlighted = false,
   onToggleCollapse,
   onOpenActions,
@@ -118,6 +122,7 @@ export function CommentItem({
         <View style={styles.header}>
           <Pressable
             hitSlop={8}
+            style={styles.username}
             accessibilityRole="link"
             accessibilityLabel={`Profile of ${comment.by}`}
             onPress={() => {
@@ -129,14 +134,17 @@ export function CommentItem({
               variant="callout"
               weight="semibold"
               tone={isOP ? "primary" : "default"}
+              numberOfLines={1}
             >
               {comment.by}
             </Text>
           </Pressable>
           <Pressable
             onPress={hasChildren ? toggle : undefined}
-            disabled={!hasChildren}
-            accessibilityRole="button"
+            accessibilityRole={hasChildren ? "button" : "text"}
+            accessibilityState={
+              hasChildren ? { expanded: !isCollapsed } : undefined
+            }
             accessibilityHint={
               hasChildren
                 ? isCollapsed
@@ -144,17 +152,20 @@ export function CommentItem({
                   : "Hides the replies"
                 : undefined
             }
-            accessibilityLabel={
-              isCollapsed
-                ? `Expand comment by ${comment.by}, ${replyCount} replies`
-                : `Collapse comment by ${comment.by}`
-            }
+            accessibilityLabel={commentAccessibilityLabel({
+              by: comment.by,
+              time: comment.time,
+              isOP,
+              isNew,
+              replyCount,
+            })}
             style={({ pressed }) => [
               styles.headerMain,
-              pressed ? styles.pressed : null,
+              pressed && hasChildren ? styles.pressed : null,
             ]}
           >
             {isOP ? <Badge label="OP" tone="primary" /> : null}
+            {isNew ? <Badge label="NEW" tone="primary" /> : null}
             <Text variant="caption" tone="muted" numeric>
               {timeAgo(comment.time)}
             </Text>
@@ -231,9 +242,17 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.6,
   },
+  username: {
+    flexShrink: 1,
+  },
   headerMain: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: "auto",
     flexDirection: "row",
+    flexWrap: "wrap",
+    // A wrapping row packs its lines at the top of minHeight without this.
+    alignContent: "center",
     alignItems: "center",
     gap: 8,
     minHeight: 32,
@@ -248,6 +267,7 @@ const styles = StyleSheet.create({
   moreButton: {
     width: 32,
     height: 32,
+    flexShrink: 0,
     alignItems: "center",
     justifyContent: "center",
   },

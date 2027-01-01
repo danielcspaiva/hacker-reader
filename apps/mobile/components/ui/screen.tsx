@@ -17,6 +17,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { GUTTER } from "@/constants/theme";
+import { useReadableGutter } from "@/contexts/pane-width-context";
 import { useTheme } from "@/hooks/use-theme";
 import { hapticImpact } from "@/lib/haptics";
 
@@ -63,7 +64,7 @@ interface ScrollScreenProps extends Omit<
   gap?: number;
 }
 
-/** Page background + scroll view: 16 gutter, tucks under native large titles. */
+/** Page background + scroll view: 16 gutter (content capped at 720 and centred on wide panes), tucks under native large titles. */
 export function ScrollScreen({
   onRefresh,
   refreshing = false,
@@ -73,12 +74,13 @@ export function ScrollScreen({
 }: ScrollScreenProps) {
   const { colors } = useTheme();
   const bottom = useScreenBottomInset();
+  const gutter = useReadableGutter();
   return (
     <ScrollView
       style={[styles.fill, { backgroundColor: colors.background }]}
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={{
-        paddingHorizontal: GUTTER,
+        paddingHorizontal: gutter,
         paddingTop: 8,
         paddingBottom: bottom,
         gap,
@@ -125,6 +127,8 @@ interface ListScreenProps<T> extends Omit<
   /** Called near the end of the list; leave undefined when there is no next page. */
   onLoadMore?: () => void;
   isLoadingMore?: boolean;
+  /** After the last row, replaced by the spinner while loading more. */
+  footer?: ReactElement;
   listRef?: Ref<FlashListRef<T>>;
 }
 
@@ -142,11 +146,13 @@ export function ListScreen<T>({
   refreshing = false,
   onLoadMore,
   isLoadingMore = false,
+  footer,
   listRef,
   ...rest
 }: ListScreenProps<T>) {
   const { colors } = useTheme();
   const bottom = useScreenBottomInset();
+  const gutter = useReadableGutter();
 
   return (
     <FlashList<T>
@@ -155,7 +161,7 @@ export function ListScreen<T>({
       style={{ backgroundColor: colors.background }}
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={{
-        paddingHorizontal: GUTTER,
+        paddingHorizontal: gutter,
         paddingTop: 8,
         paddingBottom: bottom,
       }}
@@ -193,7 +199,9 @@ export function ListScreen<T>({
           <View style={styles.footer}>
             <ActivityIndicator size="small" color={colors.mutedForeground} />
           </View>
-        ) : undefined
+        ) : (
+          footer
+        )
       }
       {...rest}
     />

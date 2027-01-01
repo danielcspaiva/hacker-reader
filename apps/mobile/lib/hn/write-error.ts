@@ -1,5 +1,8 @@
 import { isAuthError } from "./errors";
 
+const CONNECTION_MESSAGE =
+  "Couldn't reach Hacker News. Check your connection and try again.";
+
 export interface WriteErrorOptions {
   /** Shown for anything without a more specific message. */
   failureMessage: string;
@@ -41,7 +44,7 @@ export function describeHNWriteError(
     case "NOT_LOGGED_IN":
       return {
         title: "Session Expired",
-        message: "Please log in again to continue",
+        message: "Please sign in again to continue.",
         logout: true,
         report: false,
       };
@@ -122,8 +125,7 @@ export function describeHNWriteError(
     case "NETWORK_ERROR":
       return {
         title: "Connection Problem",
-        message:
-          "Couldn't reach Hacker News. Check your connection and try again.",
+        message: CONNECTION_MESSAGE,
         logout: false,
         report: false,
       };
@@ -142,4 +144,27 @@ export function describeHNWriteError(
         report: false,
       };
   }
+}
+
+interface LoginErrorPresentation {
+  message: string;
+  report: boolean;
+}
+
+/**
+ * What the sign-in form shows for a failed login. Hacker News's own refusals
+ * (bad credentials, banned, rate limited, captcha) already read well.
+ */
+export function describeLoginError(error: unknown): LoginErrorPresentation {
+  if (!isAuthError(error)) {
+    return {
+      message: "Couldn't sign in. Please try again.",
+      report: true,
+    };
+  }
+  return {
+    message:
+      error.code === "NETWORK_ERROR" ? CONNECTION_MESSAGE : error.message,
+    report: false,
+  };
 }

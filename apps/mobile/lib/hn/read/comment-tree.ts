@@ -73,6 +73,14 @@ export function addReplyToComment(
   });
 }
 
+/** Whether the tree holds the comment with id `commentId`, at any depth. */
+export function hasComment(comments: Comment[], commentId: number): boolean {
+  return comments.some(
+    (comment) =>
+      comment.id === commentId || hasComment(comment.children, commentId)
+  );
+}
+
 /** Remove the comment with id `commentId` (and its subtree) at any depth. */
 export function removeComment(
   comments: Comment[],

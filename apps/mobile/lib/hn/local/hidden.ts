@@ -22,6 +22,13 @@ export function hideId(id: number): Promise<number[]> {
   return store.update((ids) => (ids.includes(id) ? ids : [...ids, id]));
 }
 
+/** Read-modify-write on the whole list (iCloud sync applying merged changes). */
+export function updateHiddenIds(
+  change: (ids: number[]) => number[]
+): Promise<number[]> {
+  return store.update(change);
+}
+
 export function clearHiddenIds(): Promise<void> {
   return store.clear();
 }

@@ -1,9 +1,6 @@
 import * as Sentry from "@sentry/react-native";
-import {
-  MutationCache,
-  QueryClient,
-  QueryClientProvider,
-} from "@tanstack/react-query";
+import { MutationCache, QueryClient } from "@tanstack/react-query";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -15,12 +12,26 @@ import { useHeaderOptions } from "@/components/navigation/header-options";
 import { useNavigationTheme } from "@/components/navigation/navigation-theme";
 import { ColorSchemeProvider } from "@/contexts/color-scheme-context";
 import { HNAuthProvider, useHNAuth } from "@/contexts/hn-auth-context";
+import { TextSizeProvider } from "@/contexts/text-size-context";
 import { useAppPrefetch } from "@/hooks/use-app-prefetch";
+import { useBookmarkIds } from "@/hooks/use-bookmarks";
+import { useICloudSync } from "@/hooks/use-icloud-sync";
 import { useTheme } from "@/hooks/use-theme";
 import { useWidgetAnalytics } from "@/hooks/use-widget-analytics";
 import { useWidgetSync } from "@/hooks/use-widget-sync";
 import { AnalyticsProperty } from "@/lib/analytics/posthog-properties";
 import { getAppMetadata } from "@/lib/analytics/tracking";
+import { createDehydrateOptions } from "@/lib/query-cache/dehydrate-options";
+import { setupFocusManager } from "@/lib/query-cache/focus-manager";
+import { setupOnlineManager } from "@/lib/query-cache/online-manager";
+import {
+  PERSIST_BUSTER,
+  PERSIST_MAX_AGE_MS,
+} from "@/lib/query-cache/persist-policy";
+import {
+  keepPersistedQueriesAlive,
+  queryPersister,
+} from "@/lib/query-cache/persister";
 
 Sentry.init({
   dsn: process.env.EXPO_PUBLIC_SENTRY_DSN,
@@ -51,8 +62,11 @@ const queryClient = new QueryClient({
     },
     // HN writes (comment, delete, flag) are not safe to repeat blindly; a failed
     // one is reported and the user decides. Reads above keep their retries.
+    // Offline, a write must run now: an HN write fails with an alert instead of
+    // being sent on reconnect, and a local one needs no network.
     mutations: {
       retry: false,
+      networkMode: "always",
     },
   },
   mutationCache: new MutationCache({
@@ -68,6 +82,10 @@ const queryClient = new QueryClient({
   }),
 });
 
+keepPersistedQueriesAlive(queryClient);
+setupOnlineManager();
+setupFocusManager();
+
 function RootLayoutContent() {
   const { scheme, colors } = useTheme();
   const { isAuthenticated } = useHNAuth();
@@ -77,8 +95,12 @@ function RootLayoutContent() {
   const sheetHeader = useHeaderOptions("sheet");
   useWidgetAnalytics();
   useWidgetSync();
+  useICloudSync();
 
   useAppPrefetch();
+  // Keeps the bookmark ids live: the cache persister needs them to know which
+  // story threads to save.
+  useBookmarkIds();
 
   useEffect(() => {
     if (posthog) {
@@ -98,10 +120,13 @@ function RootLayoutContent() {
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: colors.background },
+          // iOS asks the screen, not <StatusBar>, and re-asks when this changes.
+          statusBarStyle: scheme === "dark" ? "light" : "dark",
         }}
       >
         <Stack.Screen name="(tabs)" options={{ title: "Hacker Reader" }} />
         <Stack.Screen name="story/[id]" options={detailHeader} />
+        <Stack.Screen name="front/[day]" options={detailHeader} />
         <Stack.Screen name="user/[id]" options={detailHeader} />
         <Stack.Screen name="user/[id]/submissions" options={detailHeader} />
         <Stack.Screen
@@ -112,6 +137,24 @@ function RootLayoutContent() {
             headerTitle: "Sign in to Hacker News",
           }}
         />
+        <Stack.Screen
+          name="submit"
+          options={{
+            ...sheetHeader,
+            sheetAllowedDetents: [0.9],
+            headerTitle: "Submit a Story",
+          }}
+        />
+        <Stack.Screen
+          name="discuss"
+          options={{
+            ...sheetHeader,
+            sheetAllowedDetents: [0.9],
+            headerTitle: "Discussions on HN",
+          }}
+        />
+        {/* Landing route of the share extension; renders nothing. */}
+        <Stack.Screen name="expo-sharing" />
       </Stack>
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />
     </ThemeProvider>
@@ -121,7 +164,7 @@ function RootLayoutContent() {
 export default Sentry.wrap(function RootLayout() {
   return (
     <PostHogProvider
-      apiKey={process.env.EXPO_PUBLIC_POSTHOG_API_KEY!}
+      projectToken={process.env.EXPO_PUBLIC_POSTHOG_API_KEY!}
       options={{
         host: process.env.EXPO_PUBLIC_POSTHOG_HOST!,
         enableSessionReplay: true,
@@ -135,13 +178,23 @@ export default Sentry.wrap(function RootLayout() {
       }}
       debug={__DEV__}
     >
-      <QueryClientProvider client={queryClient}>
+      <PersistQueryClientProvider
+        client={queryClient}
+        persistOptions={{
+          persister: queryPersister,
+          maxAge: PERSIST_MAX_AGE_MS,
+          buster: PERSIST_BUSTER,
+          dehydrateOptions: createDehydrateOptions(queryClient),
+        }}
+      >
         <ColorSchemeProvider>
-          <HNAuthProvider>
-            <RootLayoutContent />
-          </HNAuthProvider>
+          <TextSizeProvider>
+            <HNAuthProvider>
+              <RootLayoutContent />
+            </HNAuthProvider>
+          </TextSizeProvider>
         </ColorSchemeProvider>
-      </QueryClientProvider>
+      </PersistQueryClientProvider>
     </PostHogProvider>
   );
 });

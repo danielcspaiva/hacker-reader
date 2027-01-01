@@ -16,15 +16,20 @@ This document provides a comprehensive overview of all features available in the
 
 ### Story Browsing
 
-Browse Hacker News stories across five different categories:
+Browse Hacker News stories across six categories, plus past front pages:
 
 #### Categories
 
 - **Top Stories** =% - The most popular stories currently on HN
+- **Best Stories** - Highest-voted recent stories (Firebase `beststories`)
 - **New Stories** ( - Recently submitted stories
 - **Ask HN** =� - Questions and discussions from the community
 - **Show HN** =� - Projects, products, and creations shared by users
 - **Jobs** =� - Job postings from YC companies and startups
+
+#### Past Front Pages
+
+"Past Front Pages…" in the feed menu opens a day's front page (Algolia `front_page`, ranked by points), like news.ycombinator.com/front. Defaults to yesterday; previous/next day buttons in the header and a native date picker. Days are UTC. Deep link: `hnclient://front/YYYY-MM-DD`.
 
 #### Story Cards
 
@@ -60,6 +65,19 @@ Each story displays:
 - **HTML Parsing** - Properly formatted text with clickable links
 - **Lazy Loading** - Comments fetched individually for performance
 - **Filtered Content** - Dead/deleted comments automatically hidden
+- **Read State** - Opened stories dim in every list; a "+N" badge shows comments added since your last visit; new comments are marked `NEW` with a "Next new comment" button; Mark as Read/Unread in the card menu; Clear Reading History in Settings
+- **Thread Navigation** - Floating chevrons jump to the next/previous top-level comment; Collapse All / Expand All in the story menu
+- **Text Size** - Settings → Text Size (Small to Extra Large, with preview) scales story titles, story text and comments on top of iOS Dynamic Type
+
+- **Offline Reading** - Feeds and opened stories are saved on the device for 14 days and show instantly on launch; bookmarks save their full thread (also in the background when the Bookmarks tab opens). Offline, an "Offline, showing saved stories" badge sits above saved content; Settings → Clear Cache removes the saved copies
+- **Muted Words & Sites** - Mute title keywords or whole sites (subdomains included) from Settings or a story's menu; hides matching stories in the feed only (not search or bookmarks)
+
+### iPad Split View
+
+- Windows 768pt wide or more (iPad, Split View, Stage Manager; follows resizing) show the Stories and Bookmarks lists in a 400pt left column and the selected story's detail (header, comments, reply box) on the right
+- Tapping a card selects it in place with an orange ring; nothing selected shows "Select a story"; deep links and peek previews still push the story screen
+- Pushed story detail, settings, profile and other lists cap content at 720pt, centred
+- Narrow windows and iPhone use the stacked phone layout
 
 ### Navigation
 
@@ -72,23 +90,43 @@ Each story displays:
 
 ## iOS Widgets
 
-> **Note**: iOS widgets are only available in native builds (not Expo Go). Built with `expo-widgets`; requires iOS 16.4+.
+> **Note**: iOS widgets are only available in native builds (not Expo Go). Built with `expo-widgets`; requires iOS 16.4+ (the Stories widget needs iOS 17 for its category picker).
 
-### Widget Sizes
+### Stories widget
 
+- **Category picker** - long-press, Edit Widget, choose Top, Best, New, Ask HN, Show HN or Jobs (iOS 17+); the widget label names the category, Jobs hides points and comments
 - **Small** - the #1 story as a hero card (up to 4 lines of title); tap opens that story
-- **Medium** - **2 top stories** with points, comments, domain and age; each row deep links to its story
-- **Large** - **7 top stories**, same row layout
-- **Lock screen (rectangular)** - 3 one-line titles; tap opens the top story
+- **Medium** - **3 stories** (hero plus two) with points, comments, domain and age; each deep links to its story
+- **Large** - **7 stories**, same row layout
+- **Lock screen (rectangular)** - 3 one-line titles; tap opens the first story
+- Tapping the header or background opens the feed on the widget's category
+
+### Bookmarks widget
+
+- **Medium** (2 rows) and **Large** (7 rows): your most recent bookmarks with points, domain and age; tap a row to open the story, anywhere else to open the Bookmarks tab
+- Updates as soon as you bookmark or remove a story; with no bookmarks it shows "Bookmark stories to see them here"
+- Works offline from the last synced copy (points and comments can be stale); it does not refresh itself from the network
 
 ### Widget Features
 
-- **Two ways to stay fresh** - the app refreshes the timeline on launch, on foreground and after a Top feed pull-to-refresh; independently, a self-refreshing timeline provider (added by a config plugin) refetches the stories itself when the stored ones are older than 30 minutes, so the widget updates with the app closed
+- **Two ways to stay fresh (Stories)** - the app refreshes every category on launch, on foreground and after a Top feed pull-to-refresh; independently, a self-refreshing timeline provider (added by a config plugin) refetches them itself when the stored ones are older than 30 minutes, so the widget updates with the app closed
 - A 12 hour timeline (24 entries, 30 minutes apart) keeps relative ages correct between refreshes
 - Shows "Updated Nh ago" after 6 hours without a refresh
 - The app logo reaches the widget through the App Group container (the extension cannot read the app bundle)
 - Dark mode and tinted/vibrant rendering supported
 - App Group: `group.com.danielcspaiva.hnclient`
+
+---
+
+## iCloud Sync
+
+Needs an iCloud account on the device. It runs on the phone and Apple's servers, never ours.
+
+- **What syncs** - bookmarks, mutes, blocked users, hidden stories and read state (only the 500 most recent entries)
+- **How** - each collection is a last-writer-wins document in iCloud key-value storage (`NSUbiquitousKeyValueStore`), with tombstones so deletions propagate and a size budget far below the 1 MB limits; a local "last synced" state per collection detects deletions
+- **When** - on launch, on foreground, about 2 seconds after a local change, and when another device changes iCloud
+- **Settings** - Data section: an "iCloud Sync" switch (on by default) and a last-synced time. Turning it back on merges with iCloud instead of deleting from it; the Bookmarks widget refreshes after a sync changes bookmarks
+- **Not on** Android or web (the switch is hidden)
 
 ---
 
@@ -148,6 +186,20 @@ Each story displays:
 - **HTML Support** - Basic formatting supported (links, code, quotes)
 - **Error Recovery** - Automatic rollback on network errors
 - **Smart Hooks** - Dedicated `use-comment-mutation` and `use-delete-comment-mutation` hooks
+
+#### Submitting Stories
+
+- **Submit sheet** - "Submit a Story…" in the feed header menu and "Submit a story" on your Profile; title (80-character counter), URL and text, prefilled from a shared link
+- **Duplicates** - HN redirecting to an existing item shows "Open existing discussion" instead of posting
+- **Signed out** - the sheet shows a sign-in prompt that opens the login sheet
+- **After posting** - success haptic, the sheet closes and the New feed refreshes
+
+#### Discuss on HN
+
+Reached through `hnclient://discuss?url=...`. The iOS share extension that would open it from Safari is not part of the shipped app.
+
+- The link is looked up on Algolia (tracking parameters, `www.` and trailing slash ignored)
+- Existing discussions open in a "Discussions on HN" sheet sorted by points, with "Submit it" at the bottom; with none, the Submit sheet opens prefilled
 
 #### Rate Limiting
 
@@ -363,7 +415,7 @@ Full token table, contrast ratios and component contract: [`docs/design-language
 - [x] Comment posting UI implementation
 - [x] Comment deletion
 - [x] User profiles
-- [x] Search functionality (Algolia-powered)
+- [x] Search functionality (Algolia-powered): sort (relevance/newest), stories or comments, date range and minimum points filters in a header menu (persisted), `author:<name>` queries
 - [ ] Favorites list screen
 - [x] Share stories
 - [ ] Offline reading mode
@@ -372,7 +424,6 @@ Full token table, contrast ratios and component contract: [`docs/design-language
 - [ ] Web app authentication
 - [ ] Notifications for replies
 - [ ] Customizable themes
-- [ ] Font size settings
 
 ### Under Consideration
 

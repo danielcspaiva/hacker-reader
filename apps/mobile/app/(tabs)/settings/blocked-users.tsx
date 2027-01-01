@@ -8,12 +8,15 @@ import {
   Screen,
   ScrollScreen,
 } from "@/components/ui";
+import { ICLOUD_CLEAR_NOTE } from "@/constants/app-config";
 import { useBlockedUsers } from "@/hooks/use-blocked-users";
+import { useICloudSyncStatus } from "@/hooks/use-icloud-sync-status";
 import { confirmDestructive } from "@/lib/confirm-destructive";
 import { Haptics, hapticNotify } from "@/lib/haptics";
 
 export default function BlockedUsersScreen() {
   const { blockedUsers, unblockUser, clearAll } = useBlockedUsers();
+  const sync = useICloudSyncStatus();
 
   const handleUnblock = async (username: string) => {
     try {
@@ -43,7 +46,9 @@ export default function BlockedUsersScreen() {
   const confirmClearAll = () => {
     confirmDestructive({
       title: "Unblock all users?",
-      message: "You will see content from everyone you previously blocked.",
+      message: `You will see content from everyone you previously blocked.${
+        sync.available && sync.enabled ? ` ${ICLOUD_CLEAR_NOTE}` : ""
+      }`,
       confirmLabel: "Unblock all",
       onConfirm: handleClearAll,
     });
@@ -65,7 +70,7 @@ export default function BlockedUsersScreen() {
     <ScrollScreen gap={24}>
       <ListSection
         title={`${blockedUsers.length} blocked`}
-        footer="Blocked users' stories and comments are hidden everywhere."
+        footer="Blocked users' stories and comments are hidden from feeds, search and comment threads."
       >
         {blockedUsers.map((user) => (
           <ListRow

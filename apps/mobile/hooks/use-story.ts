@@ -1,4 +1,5 @@
 import {
+  queryOptions,
   useQuery,
   useQueryClient,
   type InfiniteData,
@@ -6,12 +7,14 @@ import {
 } from "@tanstack/react-query";
 
 import {
+  applyOwnEdits,
   getItem,
   getItems,
-  getStoryWithComments,
+  getStoryThread,
   hnKeys,
   mergeAlgoliaWithHNKids,
   convertHNItemToComment,
+  orderByHNKids,
   type Comment,
   type HNItem,
   type StoryWithComments,
@@ -49,20 +52,34 @@ function syncStoryIntoCaches(queryClient: QueryClient, hnItem: HNItem): void {
   queryClient.setQueryData<HNItem>(hnKeys.item(hnItem.id), hnItem);
 }
 
-export function useStory(id: number) {
-  const queryClient = useQueryClient();
+/** HN has no such story, or it was deleted. Retrying cannot help. */
+export class StoryNotFoundError extends Error {
+  constructor(id: number) {
+    super(`Story ${id} not found`);
+    this.name = "StoryNotFoundError";
+  }
+}
 
-  return useQuery<StoryWithComments, Error>({
+/** Matches the root QueryClient default so a prefetch and an open share one cache entry. */
+const STORY_STALE_TIME = 2 * 60 * 1000;
+
+/**
+ * The story-detail query: Firebase item plus the Algolia thread. `useStory`
+ * and `prefetchStory` both use this so a warm prefetch is a cache hit, not a
+ * second request under a different key.
+ */
+export function storyQueryOptions(queryClient: QueryClient, id: number) {
+  return queryOptions({
     queryKey: hnKeys.story(id),
-    queryFn: async ({ signal }) => {
-      const [hnItem, algoliaData] = await Promise.all([
+    queryFn: async ({ signal }): Promise<StoryWithComments> => {
+      const [hnItem, thread] = await Promise.all([
         getItem(id, signal),
-        getStoryWithComments(id, signal),
+        getStoryThread(id, signal),
       ]);
-      if (!hnItem) throw new Error(`Story ${id} not found`);
+      if (!hnItem || hnItem.deleted) throw new StoryNotFoundError(id);
 
       const { comments: convertedComments, missingIds } =
-        mergeAlgoliaWithHNKids(algoliaData.children, hnItem.kids);
+        mergeAlgoliaWithHNKids(thread, hnItem.kids);
 
       let missingComments: Comment[] = [];
       if (missingIds.length > 0) {
@@ -86,15 +103,35 @@ export function useStory(id: number) {
         time: hnItem.time ?? 0,
         score: hnItem.score ?? 0,
         descendants: hnItem.descendants,
-        comments: [...convertedComments, ...missingComments],
+        comments: applyOwnEdits(
+          orderByHNKids([...convertedComments, ...missingComments], hnItem.kids)
+        ),
       };
 
       syncStoryIntoCaches(queryClient, hnItem);
 
       return story;
     },
-    enabled: !!id,
-    staleTime: 2 * 60 * 1000,
+    staleTime: STORY_STALE_TIME,
+    retry: (failureCount, error) =>
+      !(error instanceof StoryNotFoundError) && failureCount < 2,
     refetchOnWindowFocus: true,
   });
+}
+
+export function useStory(id: number) {
+  const queryClient = useQueryClient();
+
+  return useQuery({
+    ...storyQueryOptions(queryClient, id),
+    enabled: !!id,
+  });
+}
+
+/** Warm `hnKeys.story(id)`. No-ops while that entry is still fresh. Errors stay in the cache and are not thrown. */
+export function prefetchStory(
+  queryClient: QueryClient,
+  id: number
+): Promise<void> {
+  return queryClient.prefetchQuery(storyQueryOptions(queryClient, id));
 }

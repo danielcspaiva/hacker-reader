@@ -41,6 +41,46 @@ describe("getBlocks", () => {
     assert.equal(blocks[1]?.kind, "paragraph");
   });
 
+  it("keeps a list of links, one per paragraph, as separate paragraphs", () => {
+    const link = (name: string) => `<a href="https://${name}.dev">${name}</a>`;
+    assert.deepEqual(
+      getBlocks(`${link("a")}<p>${link("b")}<p>${link("c")}`),
+      ["a", "b", "c"].map((name) => ({
+        kind: "paragraph",
+        spans: [{ type: "link", content: name, url: `https://${name}.dev` }],
+      }))
+    );
+  });
+
+  it("keeps the space between two links", () => {
+    const [block] = getBlocks(
+      `<a href="https://a.dev">a</a> <a href="https://b.dev">b</a>`
+    );
+    assert.deepEqual(
+      block.kind === "paragraph" && block.spans.map((span) => span.content),
+      ["a", " ", "b"]
+    );
+  });
+
+  it("drops whitespace after the last link", () => {
+    assert.deepEqual(getBlocks(`<a href="https://a.dev">a</a><p> \n`), [
+      {
+        kind: "paragraph",
+        spans: [{ type: "link", content: "a", url: "https://a.dev" }],
+      },
+    ]);
+  });
+
+  it("adds no blank paragraph between inline code and a code block", () => {
+    assert.deepEqual(
+      getBlocks("<code>ls</code><p><pre><code>a\nb\n</code></pre>"),
+      [
+        { kind: "paragraph", spans: [{ type: "code", content: "ls" }] },
+        { kind: "code", content: "a\nb" },
+      ]
+    );
+  });
+
   it("returns the same array for the same html", () => {
     assert.equal(getBlocks("cached"), getBlocks("cached"));
   });

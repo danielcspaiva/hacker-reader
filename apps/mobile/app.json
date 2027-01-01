@@ -2,7 +2,7 @@
   "expo": {
     "name": "Hacker Reader",
     "slug": "hn-client",
-    "version": "1.4.0",
+    "version": "1.6.0",
     "orientation": "portrait",
     "icon": "./assets/images/ybook.png",
     "scheme": "hnclient",
@@ -10,7 +10,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.danielcspaiva.hnclient",
-      "buildNumber": "26",
+      "buildNumber": "30",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       },
@@ -70,8 +70,8 @@
           "widgets": [
             {
               "name": "HNTopStoriesWidget",
-              "displayName": "HN Top Stories",
-              "description": "View top stories from Hacker News",
+              "displayName": "HN Stories",
+              "description": "View stories from Hacker News",
               "ios": {
                 "supportedFamilies": [
                   "systemSmall",
@@ -80,13 +80,58 @@
                   "accessoryRectangular"
                 ],
                 "contentMarginsDisabled": false,
-                "initialLayout": "widgets/HNTopStoriesWidget.tsx"
+                "initialLayout": "widgets/HNTopStoriesWidget.tsx",
+                "configuration": {
+                  "title": "Stories",
+                  "description": "Choose which Hacker News stories to show",
+                  "parameters": {
+                    "category": {
+                      "title": "Category",
+                      "type": "enum",
+                      "dynamic": true,
+                      "values": [
+                        { "name": "Top", "value": "top" },
+                        { "name": "Best", "value": "best" },
+                        { "name": "New", "value": "new" },
+                        { "name": "Ask HN", "value": "ask" },
+                        { "name": "Show HN", "value": "show" },
+                        { "name": "Jobs", "value": "jobs" }
+                      ],
+                      "default": "top"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "HNBookmarksWidget",
+              "displayName": "HN Bookmarks",
+              "description": "Your most recent bookmarked stories",
+              "ios": {
+                "supportedFamilies": ["systemMedium", "systemLarge"],
+                "contentMarginsDisabled": false,
+                "initialLayout": "widgets/HNBookmarksWidget.tsx"
               }
             }
           ]
         }
       ],
-      "./plugins/with-widget-self-refresh"
+      "./plugins/with-widget-self-refresh",
+      "./plugins/with-icloud-kv",
+      [
+        "expo-sharing",
+        {
+          "ios": {
+            "enabled": false,
+            "appGroupId": "group.com.danielcspaiva.hnclient",
+            "extensionBundleIdentifier": "com.danielcspaiva.hnclient.ShareExtension",
+            "activationRule": {
+              "supportsWebUrlWithMaxCount": 1,
+              "supportsText": true
+            }
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

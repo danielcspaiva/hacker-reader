@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { Platform } from "react-native";
+import { Platform, Switch } from "react-native";
 
 import {
   ListRow,
@@ -16,16 +16,34 @@ import {
   APP_NAME,
   APP_VERSION,
   HN_GUIDELINES_URL,
+  ICLOUD_CLEAR_NOTE,
   IOS_APP_STORE_URL,
+  ISSUES_URL,
+  PRIVACY_URL,
   REPO_URL,
 } from "@/constants/app-config";
+import { useTextSize } from "@/contexts/text-size-context";
 import { useAppearanceSettings } from "@/hooks/use-appearance-settings";
 import { useBlockedUsers } from "@/hooks/use-blocked-users";
 import { useClearBookmarks } from "@/hooks/use-clear-bookmarks";
 import { useExternalLink } from "@/hooks/use-external-link";
 import { useHiddenStories } from "@/hooks/use-hidden-items";
+import { useICloudSyncStatus } from "@/hooks/use-icloud-sync-status";
+import { useMutes } from "@/hooks/use-mutes";
+import { useReadStories } from "@/hooks/use-read-stories";
+import { useTheme } from "@/hooks/use-theme";
+import { useUsageDataSharing } from "@/hooks/use-usage-data-sharing";
 import { confirmDestructive } from "@/lib/confirm-destructive";
+import { timeAgoSpoken } from "@/lib/format/time";
 import { hapticNotify, Haptics } from "@/lib/haptics";
+import { isNetworkQuery } from "@/lib/query-cache/network-keys";
+import { queryPersister } from "@/lib/query-cache/persister";
+import { TEXT_SIZE_LABELS, TEXT_SIZES } from "@/lib/text/text-size";
+
+const TEXT_SIZE_OPTIONS = TEXT_SIZES.map((value) => ({
+  value,
+  label: TEXT_SIZE_LABELS[value],
+}));
 
 /** The hooks report their own failures; here only success gets feedback. */
 async function withSuccessHaptic(action: () => void | Promise<void>) {
@@ -40,11 +58,19 @@ async function withSuccessHaptic(action: () => void | Promise<void>) {
 export default function SettingsScreen() {
   const queryClient = useQueryClient();
   const { options, preference, setPreference } = useAppearanceSettings();
-  const { bookmarkCount, isClearing, clearAll } = useClearBookmarks();
+  const { textSize, setTextSize } = useTextSize();
+  const { bookmarkCount, isClearing, confirmClear } = useClearBookmarks();
+  const { count: readCount, clearAll: clearReadHistory } = useReadStories();
   const { count: hiddenCount, clearAll: clearHiddenStories } =
     useHiddenStories();
   const { blockedUsers } = useBlockedUsers();
+  const { mutes } = useMutes();
   const openLink = useExternalLink();
+  const { colors } = useTheme();
+  const sync = useICloudSyncStatus();
+  const usageData = useUsageDataSharing();
+  const clearNote =
+    sync.available && sync.enabled ? ` ${ICLOUD_CLEAR_NOTE}` : "";
 
   const storeUrl = Platform.select({
     ios: IOS_APP_STORE_URL,
@@ -61,6 +87,24 @@ export default function SettingsScreen() {
             value={preference}
             onChange={setPreference}
           />
+        </ListSlot>
+      </ListSection>
+
+      <ListSection
+        title="Text Size"
+        footer="Scales story titles, story text and comments. Also follows the system text size."
+      >
+        <ListSlot padding={12}>
+          <Segmented
+            options={TEXT_SIZE_OPTIONS}
+            value={textSize}
+            onChange={setTextSize}
+          />
+        </ListSlot>
+        <ListSlot padding={16}>
+          <Text variant="callout" scalable tone="muted">
+            The quick brown fox jumps over the lazy dog.
+          </Text>
         </ListSlot>
       </ListSection>
 
@@ -81,6 +125,13 @@ export default function SettingsScreen() {
           onPress={() => router.push("/(tabs)/settings/blocked-users")}
         />
         <ListRow
+          leading={<IconTile name="mute" hue="gray" />}
+          title="Muted Words & Sites"
+          value={mutes.length > 0 ? String(mutes.length) : undefined}
+          chevron
+          onPress={() => router.push("/(tabs)/settings/mutes")}
+        />
+        <ListRow
           leading={<IconTile name="hide" hue="gray" />}
           title="Hidden Posts"
           value={hiddenCount > 0 ? String(hiddenCount) : "None"}
@@ -89,7 +140,7 @@ export default function SettingsScreen() {
           onPress={() =>
             confirmDestructive({
               title: "Clear Hidden Posts",
-              message: `Unhide all ${hiddenCount} hidden posts?`,
+              message: `${hiddenCount === 1 ? "Unhide 1 hidden post?" : `Unhide all ${hiddenCount} hidden posts?`}${clearNote}`,
               confirmLabel: "Unhide All",
               onConfirm: () => withSuccessHaptic(clearHiddenStories),
             })
@@ -99,8 +150,27 @@ export default function SettingsScreen() {
 
       <ListSection
         title="Data"
-        footer="Clearing the cache reloads stories and comments from Hacker News."
+        footer={`${Platform.OS === "ios" ? "Bookmarks, hidden posts, read history, mutes and blocked users sync across your devices when you're signed in to an iCloud account. Nothing is sent to Hacker Reader's servers.\n\n" : ""}Clearing the cache removes the saved offline copies of stories and comments and reloads them from Hacker News. Bookmarks are kept.`}
       >
+        {sync.available ? (
+          <ListRow
+            leading={<IconTile name="cloud" hue="blue" />}
+            title="iCloud Sync"
+            subtitle={
+              sync.enabled && sync.lastSyncedAt
+                ? `Last checked ${timeAgoSpoken(sync.lastSyncedAt)}`
+                : undefined
+            }
+            trailing={
+              <Switch
+                value={sync.enabled}
+                onValueChange={sync.setEnabled}
+                trackColor={{ true: colors.primary }}
+                accessibilityLabel="iCloud Sync"
+              />
+            }
+          />
+        ) : null}
         <ListRow
           leading={<IconTile name="refresh" hue="gray" />}
           title="Clear Cache"
@@ -109,9 +179,14 @@ export default function SettingsScreen() {
             confirmDestructive({
               title: "Clear Cache",
               message:
-                "This will clear all cached stories and comments. You'll need to reload them from Hacker News.",
+                "This will clear all cached stories and comments, including the copies saved for offline reading. You'll need to reload them from Hacker News.",
               confirmLabel: "Clear",
-              onConfirm: () => withSuccessHaptic(() => queryClient.clear()),
+              onConfirm: () =>
+                withSuccessHaptic(async () => {
+                  // Not awaited: offline the refetch waits for the network.
+                  void queryClient.resetQueries({ predicate: isNetworkQuery });
+                  await queryPersister.removeClient();
+                }),
             })
           }
         />
@@ -122,18 +197,57 @@ export default function SettingsScreen() {
           destructive
           chevron={false}
           disabled={bookmarkCount === 0 || isClearing}
+          onPress={confirmClear}
+        />
+        <ListRow
+          leading={<IconTile name="trash" hue="red" />}
+          title="Clear Reading History"
+          value={readCount > 0 ? String(readCount) : undefined}
+          destructive
+          chevron={false}
+          disabled={readCount === 0}
           onPress={() =>
             confirmDestructive({
-              title: "Clear All Bookmarks",
-              message: `Remove all ${bookmarkCount} bookmarks? This cannot be undone.`,
-              confirmLabel: "Clear All",
-              onConfirm: () => withSuccessHaptic(clearAll),
+              title: "Clear Reading History",
+              message: `Forget ${readCount} read ${readCount === 1 ? "story" : "stories"}? They will no longer be dimmed and new-comment markers reset.${clearNote}`,
+              confirmLabel: "Clear",
+              onConfirm: () => withSuccessHaptic(clearReadHistory),
             })
           }
         />
       </ListSection>
 
+      <ListSection
+        title="Privacy"
+        footer="Crash reports are still sent when Share Usage Data is off."
+      >
+        <ListRow
+          leading={<IconTile name="analytics" hue="blue" />}
+          title="Share Usage Data"
+          trailing={
+            <Switch
+              value={usageData.isSharing}
+              onValueChange={usageData.setSharing}
+              trackColor={{ true: colors.primary }}
+              accessibilityLabel="Share Usage Data"
+            />
+          }
+        />
+        <ListRow
+          leading={<IconTile name="privacy" hue="blue" />}
+          title="Privacy Policy"
+          chevron
+          onPress={() => openLink(PRIVACY_URL)}
+        />
+      </ListSection>
+
       <ListSection title="Support">
+        <ListRow
+          leading={<IconTile name="problem" hue="gray" />}
+          title="Report a Problem"
+          chevron
+          onPress={() => openLink(ISSUES_URL)}
+        />
         <ListRow
           leading={<IconTile name="code" hue="gray" />}
           title="Source Code"

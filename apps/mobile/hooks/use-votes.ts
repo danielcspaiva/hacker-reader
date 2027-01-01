@@ -9,6 +9,7 @@ import { hapticNotify, Haptics } from "@/lib/haptics";
 import { hnKeys, requireSession, unvote, vote } from "@/lib/hn";
 import { addVote, getVotedIds, removeVote } from "@/lib/hn/local/votes";
 import { reportError } from "@/lib/observability/report-error";
+import { localQueryOptions } from "@/lib/query-cache/local-query";
 
 /**
  * Hook to get all voted item IDs
@@ -25,7 +26,7 @@ export function useVotedIds() {
       }
     },
     staleTime: 0, // Always fresh
-    retry: false,
+    ...localQueryOptions,
   });
 }
 
