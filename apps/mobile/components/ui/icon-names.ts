@@ -69,7 +69,7 @@ export const ICON_GLYPHS = {
   settings: { ios: "gearshape", android: "settings" },
   settingsFilled: { ios: "gearshape.fill", android: "settings" },
   // system
-  login: { ios: "person.crop.circle.badge.checkmark", android: "login" },
+  login: { ios: "person.crop.circle", android: "login" },
   logout: { ios: "rectangle.portrait.and.arrow.right", android: "logout" },
   trash: { ios: "trash", android: "delete" },
   document: { ios: "doc.text", android: "description" },

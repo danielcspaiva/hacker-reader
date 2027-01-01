@@ -1,6 +1,6 @@
 import { StyleSheet, View } from "react-native";
 
-import { Badge, Icon, INLINE_ICON_SIZE, Text } from "@/components/ui";
+import { Badge, Icon, Text } from "@/components/ui";
 import { useTheme } from "@/hooks/use-theme";
 import { timeAgo } from "@/lib/format/time";
 import type { HNItem } from "@/lib/hn";
@@ -32,7 +32,7 @@ export function StoryCardMetadata({
         <View style={styles.stat}>
           <Icon
             name="upvote"
-            size={INLINE_ICON_SIZE.caption}
+            inline="caption"
             weight="semibold"
             color={hasVoted ? colors.primaryInk : colors.mutedForeground}
           />
@@ -48,7 +48,7 @@ export function StoryCardMetadata({
         <View style={styles.stat}>
           <Icon
             name="comments"
-            size={INLINE_ICON_SIZE.caption}
+            inline="caption"
             weight="semibold"
             color={colors.mutedForeground}
           />
@@ -73,7 +73,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 12,
+    flexWrap: "wrap",
+    columnGap: 12,
   },
   stats: {
     flexDirection: "row",

@@ -95,6 +95,17 @@ const styles = StyleSheet.create({
   serif: { fontFamily: Fonts?.serif },
 });
 
+/**
+ * Display sizes start large, so like iOS's own title styles they grow less than
+ * body text. Without a cap, long words in a headline break mid-word.
+ */
+const MAX_FONT_SCALE: Partial<Record<TextVariant, number>> = {
+  hero: 1.6,
+  display: 1.6,
+  headline: 1.8,
+  title: 2.4,
+};
+
 const TONE_COLOR = {
   default: "foreground",
   muted: "mutedForeground",
@@ -121,6 +132,7 @@ export function Text({
     scalable && scale !== 1 ? StyleSheet.flatten(styles[variant]) : null;
   return (
     <RNText
+      maxFontSizeMultiplier={MAX_FONT_SCALE[variant]}
       style={[
         styles[variant],
         metrics

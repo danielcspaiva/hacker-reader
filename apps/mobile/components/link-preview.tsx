@@ -3,7 +3,7 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { THUMBNAIL_RADIUS } from "@/components/story-card/thumbnail-panel";
-import { Card, Icon, INLINE_ICON_SIZE, Skeleton, Text } from "@/components/ui";
+import { Card, Icon, Skeleton, Text } from "@/components/ui";
 import { GUTTER } from "@/constants/theme";
 import { usePaneWidth, useReadableGutter } from "@/contexts/pane-width-context";
 import { useOGMetadata } from "@/hooks/use-og-metadata";
@@ -156,7 +156,7 @@ export function LinkPreview(props: LinkPreviewProps) {
           </Text>
           <Icon
             name="external"
-            size={INLINE_ICON_SIZE.caption}
+            inline="caption"
             color={colors.tertiaryForeground}
           />
         </View>

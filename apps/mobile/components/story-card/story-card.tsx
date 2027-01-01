@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { Link } from "expo-router";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 
 import { LinkCard } from "@/components/link-card";
 import { LinkPreview } from "@/components/link-preview";
@@ -21,6 +21,8 @@ export interface StoryCardProps {
   rank?: number;
 }
 
+/** Above every standard size, at the first accessibility text size. */
+const LARGE_TEXT_SCALE = 1.5;
 /** Width of the flush image panel on the card's right edge. */
 const THUMBNAIL_WIDTH = 104;
 // The text column's padding; the image panel uses the same inset so it sits in
@@ -57,6 +59,8 @@ export function StoryCard({ story, rank }: StoryCardProps) {
   const actions = useStoryActions(story);
   const selection = useStorySelection();
   const isSelected = selection?.selectedId === story.id;
+  // At accessibility text sizes the title needs the thumbnail's width.
+  const isLargeText = useWindowDimensions().fontScale >= LARGE_TEXT_SCALE;
   const { isBookmarked, readEntry } = actions;
   const isRead = readEntry !== undefined;
   const domain = getDomain(story.url);
@@ -223,7 +227,7 @@ export function StoryCard({ story, rank }: StoryCardProps) {
                 weight="semibold"
                 // Read stories dim to the secondary ink: quieter, not disabled.
                 tone={isRead ? "muted" : "default"}
-                numberOfLines={3}
+                numberOfLines={isLargeText ? undefined : 3}
                 style={styles.title}
               >
                 {story.title}
@@ -237,7 +241,7 @@ export function StoryCard({ story, rank }: StoryCardProps) {
             />
           </View>
 
-          {story.url ? (
+          {story.url && !isLargeText ? (
             <LinkPreview url={story.url} compact style={thumbnailPanel} />
           ) : null}
         </View>

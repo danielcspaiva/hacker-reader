@@ -1,6 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet } from "react-native";
 
-import { Icon, INLINE_ICON_SIZE } from "@/components/ui/icon";
+import { Icon } from "@/components/ui/icon";
 import type { IconName } from "@/components/ui/icon-names";
 import { Text } from "@/components/ui/text";
 import {
@@ -90,9 +90,7 @@ export function Button({
       ) : icon ? (
         <Icon
           name={icon}
-          size={
-            size === "sm" ? INLINE_ICON_SIZE.callout : INLINE_ICON_SIZE.body
-          }
+          inline={size === "sm" ? "callout" : "body"}
           weight="semibold"
           color={ink}
         />

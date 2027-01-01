@@ -3,7 +3,7 @@ import { useRef } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { LinkPreview } from "@/components/link-preview";
-import { Badge, Card, Icon, INLINE_ICON_SIZE, Text } from "@/components/ui";
+import { Badge, Card, Icon, Text } from "@/components/ui";
 import { GUTTER } from "@/constants/theme";
 import { useExternalLink } from "@/hooks/use-external-link";
 import { useTheme } from "@/hooks/use-theme";
@@ -129,7 +129,7 @@ export function StoryHeader({
           >
             <Icon
               name="upvote"
-              size={INLINE_ICON_SIZE.callout}
+              inline="callout"
               weight="semibold"
               color={hasVoted ? colors.primaryInk : colors.foreground}
             />
@@ -142,14 +142,14 @@ export function StoryHeader({
               {story.score ?? 0}
             </Text>
             <Text variant="callout" tone={hasVoted ? "primary" : "muted"}>
-              points
+              {story.score === 1 ? "point" : "points"}
             </Text>
           </Pressable>
           {story.descendants !== undefined ? (
             <View style={styles.stat}>
               <Icon
                 name="comments"
-                size={INLINE_ICON_SIZE.callout}
+                inline="callout"
                 weight="semibold"
                 color={colors.mutedForeground}
               />
@@ -157,7 +157,7 @@ export function StoryHeader({
                 {story.descendants}
               </Text>
               <Text variant="callout" tone="muted">
-                comments
+                {story.descendants === 1 ? "comment" : "comments"}
               </Text>
             </View>
           ) : null}
@@ -226,9 +226,11 @@ const styles = StyleSheet.create({
     borderCurve: "continuous",
   },
   stat: {
+    flexShrink: 1,
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
-    gap: 5,
+    columnGap: 5,
   },
   commentsHeader: {
     flexDirection: "row",

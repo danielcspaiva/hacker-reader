@@ -7,7 +7,6 @@ import {
   EmptyState,
   Icon,
   IconTile,
-  INLINE_ICON_SIZE,
   ListRow,
   ListSection,
   Screen,
@@ -52,11 +51,7 @@ function ProfileDetails({ user }: { user: HNUser }) {
         </Text>
       </View>
       <View style={styles.since}>
-        <Icon
-          name="calendar"
-          size={INLINE_ICON_SIZE.caption}
-          color={colors.mutedForeground}
-        />
+        <Icon name="calendar" inline="caption" color={colors.mutedForeground} />
         <Text variant="caption" tone="muted">
           Member since {formatMemberSince(user.created)}
         </Text>

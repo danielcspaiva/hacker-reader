@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { LinkCard } from "@/components/link-card";
-import { Card, Icon, INLINE_ICON_SIZE, Text } from "@/components/ui";
+import { Card, Icon, Text } from "@/components/ui";
 import {
   useCommentContext,
   type KnownCommentContext,
@@ -66,11 +66,7 @@ export function SubmissionCommentCard({
     >
       <Card padding={14} style={styles.card}>
         <View style={styles.context}>
-          <Icon
-            name="reply"
-            size={INLINE_ICON_SIZE.caption}
-            color={colors.mutedForeground}
-          />
+          <Icon name="reply" inline="caption" color={colors.mutedForeground} />
           <Text
             variant="caption"
             tone="muted"

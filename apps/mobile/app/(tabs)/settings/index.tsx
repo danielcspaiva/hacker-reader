@@ -158,7 +158,7 @@ export default function SettingsScreen() {
             title="iCloud Sync"
             subtitle={
               sync.enabled && sync.lastSyncedAt
-                ? `Last synced ${timeAgoSpoken(sync.lastSyncedAt)}`
+                ? `Last checked ${timeAgoSpoken(sync.lastSyncedAt)}`
                 : undefined
             }
             trailing={
