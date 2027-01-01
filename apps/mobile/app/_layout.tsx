@@ -155,7 +155,7 @@ function RootLayoutContent() {
 export default Sentry.wrap(function RootLayout() {
   return (
     <PostHogProvider
-      apiKey={process.env.EXPO_PUBLIC_POSTHOG_API_KEY!}
+      projectToken={process.env.EXPO_PUBLIC_POSTHOG_API_KEY!}
       options={{
         host: process.env.EXPO_PUBLIC_POSTHOG_HOST!,
         enableSessionReplay: true,

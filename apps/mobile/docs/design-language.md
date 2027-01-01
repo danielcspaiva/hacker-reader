@@ -111,7 +111,6 @@ import {
   type TextTone,
   type TextVariant,
 } from "@/components/ui";
-import { useTheme } from "@/hooks/use-theme";
 import {
   Radius,
   CARD_GAP,
@@ -121,6 +120,7 @@ import {
   withAlpha,
 } from "@/constants/theme";
 import type { ThemeColors, TileHue, ColorScheme } from "@/constants/theme";
+import { useTheme } from "@/hooks/use-theme";
 ```
 
 | Component                | Props                                                                                                      | Notes                                                                                               |

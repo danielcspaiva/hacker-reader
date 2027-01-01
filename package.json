@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "license": "MIT",
   "private": true,
-  "packageManager": "pnpm@12.6.0",
+  "packageManager": "pnpm@12.31.0",
   "scripts": {
     "dev": "concurrently \"pnpm mobile\" \"pnpm web\" --names \"mobile,web\" --prefix-colors \"cyan,magenta\"",
     "mobile": "pnpm --filter @hn/mobile start",
@@ -25,10 +25,10 @@
     "reset": "pnpm clean && rm -rf node_modules pnpm-lock.yaml && pnpm install"
   },
   "devDependencies": {
-    "@oxlint/plugins": "^1.86.0",
-    "concurrently": "^9.1.2",
-    "oxfmt": "^0.71.0",
-    "oxlint": "^1.86.0",
-    "typescript": "~5.9.2"
+    "@oxlint/plugins": "^1.100.0",
+    "concurrently": "^10.1.0",
+    "oxfmt": "^0.85.0",
+    "oxlint": "^1.100.0",
+    "typescript": "~6.0.3"
   }
 }

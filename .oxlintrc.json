@@ -25,7 +25,7 @@
   },
   "settings": {
     "react": {
-      "version": "19.2.3"
+      "version": "19.3.0"
     }
   },
   "ignorePatterns": [
@@ -61,6 +61,7 @@
     "jsx-a11y/aria-role": "off",
     "jsx-a11y/prefer-tag-over-role": "off",
     "nextjs/no-assign-module-variable": "off",
+    "import/default": "off",
     "eqeqeq": ["warn", "smart"],
     "no-var": "error",
     "anti-slop/no-chained-type-assertions": "error",

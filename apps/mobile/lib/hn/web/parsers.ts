@@ -20,22 +20,20 @@ function decodeAttributeValue(value: string): string {
  * Strip HTML tags and collapse whitespace to approximate visible text.
  */
 function extractTextContent(html: string): string {
-  return (
-    html
-      // Remove script and style contents entirely.
-      .replace(/<script[\s\S]*?<\/script>/gi, " ")
-      .replace(/<style[\s\S]*?<\/style>/gi, " ")
-      // Drop the remaining tags.
-      .replace(/<[^>]+>/g, " ")
-      // Decode a couple of common entities we rely on for keyword checks.
-      .replace(/&nbsp;/gi, " ")
-      .replace(/&amp;/gi, "&")
-      .replace(/&#39;|&apos;/gi, "'")
-      .replace(/&quot;/gi, '"')
-      // Collapse whitespace for easier includes() checks.
-      .replace(/\s+/g, " ")
-      .trim()
-  );
+  return html
+    // Remove script and style contents entirely.
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    // Drop the remaining tags.
+    .replace(/<[^>]+>/g, " ")
+    // Decode a couple of common entities we rely on for keyword checks.
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&quot;/gi, '"')
+    // Collapse whitespace for easier includes() checks.
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 const LOGOUT_LINK = /href=["']?logout\?/i;
