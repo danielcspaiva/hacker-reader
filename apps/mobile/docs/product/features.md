@@ -69,7 +69,7 @@ Each story displays:
 - **Thread Navigation** - Floating chevrons jump to the next/previous top-level comment; Collapse All / Expand All in the story menu
 - **Text Size** - Settings → Text Size (Small to Extra Large, with preview) scales story titles, story text and comments on top of iOS Dynamic Type
 
-- **Offline Reading** - Feeds and opened stories are saved on the device for 24h and show instantly on launch; bookmarks save their full thread (also in the background when the Bookmarks tab opens). Offline, an "Offline, showing saved stories" badge sits above saved content; Settings → Clear Cache removes the saved copies
+- **Offline Reading** - Feeds and opened stories are saved on the device for 14 days and show instantly on launch; bookmarks save their full thread (also in the background when the Bookmarks tab opens). Offline, an "Offline, showing saved stories" badge sits above saved content; Settings → Clear Cache removes the saved copies
 - **Muted Words & Sites** - Mute title keywords or whole sites (subdomains included) from Settings or a story's menu; hides matching stories in the feed only (not search or bookmarks)
 
 ### iPad Split View
@@ -120,12 +120,12 @@ Each story displays:
 
 ## iCloud Sync
 
-Free on every iOS device signed in to iCloud: it runs on the phone and Apple's servers, never ours.
+Needs an iCloud account on the device. It runs on the phone and Apple's servers, never ours.
 
 - **What syncs** - bookmarks, mutes, blocked users, hidden stories and read state (only the 500 most recent entries)
 - **How** - each collection is a last-writer-wins document in iCloud key-value storage (`NSUbiquitousKeyValueStore`), with tombstones so deletions propagate and a size budget far below the 1 MB limits; a local "last synced" state per collection detects deletions
 - **When** - on launch, on foreground, about 2 seconds after a local change, and when another device changes iCloud
-- **Settings** - Data section: an "iCloud Sync" switch (on by default when iCloud is available), "iCloud unavailable" when signed out, and a last-synced time; the Bookmarks widget refreshes after a sync changes bookmarks
+- **Settings** - Data section: an "iCloud Sync" switch (on by default) and a last-synced time. Turning it back on merges with iCloud instead of deleting from it; the Bookmarks widget refreshes after a sync changes bookmarks
 - **Not on** Android or web (the switch is hidden)
 
 ---
@@ -194,11 +194,12 @@ Free on every iOS device signed in to iCloud: it runs on the phone and Apple's s
 - **Signed out** - the sheet shows a sign-in prompt that opens the login sheet
 - **After posting** - success haptic, the sheet closes and the New feed refreshes
 
-#### Discuss on HN (share extension)
+#### Discuss on HN
 
-- Share a web link from Safari or any app to Hacker Reader; the link is looked up on Algolia (tracking parameters, `www.` and trailing slash ignored)
+Reached through `hnclient://discuss?url=...`. The iOS share extension that would open it from Safari is not part of the shipped app.
+
+- The link is looked up on Algolia (tracking parameters, `www.` and trailing slash ignored)
 - Existing discussions open in a "Discussions on HN" sheet sorted by points, with "Submit it" at the bottom; with none, the Submit sheet opens prefilled
-- `hnclient://discuss?url=...` opens the same lookup without the extension
 
 #### Rate Limiting
 

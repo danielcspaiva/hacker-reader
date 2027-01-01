@@ -25,7 +25,7 @@ This project and everyone participating in it is expected to uphold a respectful
 
 ### Prerequisites
 
-- Node.js 18 or newer
+- Node.js 22 or newer
 - pnpm 12 (pinned via `packageManager`)
 - Xcode (for iOS development) or Android Studio (for Android)
 - Git

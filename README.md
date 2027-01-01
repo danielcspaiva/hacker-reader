@@ -31,10 +31,11 @@ Hacker Reader is a cross-platform Hacker News client that ships a native-quality
 
 ## Key Features
 
-- **Native mobile experience** – Browse Top, New, Show HN, Ask HN, and Jobs feeds with FlashList, themed layouts, haptic feedback, and deep React Query caching.
+- **Native mobile experience** – Browse Top, Best, New, Ask, Show and Jobs feeds, and any past front page, with FlashList, themed layouts, haptic feedback, and deep React Query caching.
 - **HN account support** – Log in inside the app, manage a secure session, vote, post comments, and delete your own comments through the hardened write API wrappers with optimistic UI updates.
-- **Thoughtful reading tools** – Rich Open Graph link previews, nested comment threads with collapse controls, Algolia-powered search, and persistent bookmarks backed by AsyncStorage.
-- **iOS Widgets** – Small, medium and large home screen widgets plus a lock screen widget showing Top Stories, built with `expo-widgets` and refreshed on their own (every 30 minutes when stale), with deep links to stories.
+- **Thoughtful reading tools** – Rich Open Graph link previews, nested comment threads with collapse controls, Algolia-powered search with filters, keyword and site mutes, read state with new-comment markers, and bookmarks.
+- **Offline and in sync** – Feeds, opened stories and bookmarked threads are readable offline; bookmarks, read history and mutes sync through the user's own iCloud.
+- **iOS Widgets** – Small, medium and large home screen widgets plus a lock screen widget for any story feed (feed picker on iOS 17 or later), and a Bookmarks widget, built with `expo-widgets` and refreshed on their own (every 30 minutes when stale), with deep links to stories.
 - **Web preview & landing** – A Next.js App Router marketing site showcasing the app.
 
 ## Monorepo Layout
@@ -61,7 +62,7 @@ Hacker Reader is a cross-platform Hacker News client that ships a native-quality
 
 ### Prerequisites
 
-- Node.js 18 or newer
+- Node.js 22 or newer
 - pnpm 12 (pinned via `packageManager`)
 - Xcode (for iOS development)
 
@@ -119,11 +120,11 @@ pnpm web       # smoke-test the marketing site
 **Package**: `@hn/mobile`
 
 - **Platform**: iOS (Android support coming soon)
-- **Framework**: Expo SDK 58 (preview) with React Compiler, Expo Router, and React Native 0.88
+- **Framework**: Expo SDK 58 with React Compiler, Expo Router, and React Native 0.88
 - **Features**: FlashList-driven feeds, story detail screens, bookmarks, search, and threaded comments with full posting and deletion capabilities
 - **Authentication**: Secure HN account login via a native login form with vote/comment/delete capabilities
 - **Theming**: System-aware light/dark themes on warm solid surfaces with a persisted preference; native iOS 26 chrome for headers and tabs (see `apps/mobile/docs/design-language.md`)
-- **Home Screen Widgets**: Small (1 story), medium (2), large (7) and lock screen widgets showing Top Stories, deep linking to stories, refreshed by the app and by a self-refreshing timeline provider
+- **Home Screen Widgets**: Small (1 story), medium (2), large (7) and lock screen widgets, deep linking to stories, refreshed by the app and by a self-refreshing timeline provider
 
 **Core Libraries** (`apps/mobile/lib/hn/`, `lib/link-preview/`, `lib/format/`, `lib/html/`):
 
@@ -136,7 +137,7 @@ pnpm web       # smoke-test the marketing site
 
 **Package**: `@hn/web`
 
-- **Framework**: Next.js 15 App Router with Tailwind CSS
+- **Framework**: Next.js 16 App Router with Tailwind CSS 4
 - **Purpose**: Marketing site showcasing the mobile app
 - **Features**: Dark/light themed landing page, screenshots, App Store links
 

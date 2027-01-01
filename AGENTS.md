@@ -4,7 +4,7 @@
 
 - Root uses a pnpm 12 workspace (build-script allowlist and overrides live in `pnpm-workspace.yaml`); shared TypeScript config lives in `tsconfig.base.json`.
 - `apps/mobile/` runs Expo Router. Screens sit under `app/(tabs)/`, shared views in `components/`, and APIs/utilities in `lib/` (`lib/hn/`, `lib/format/`, `lib/html/`).
-- `apps/web/` is a Next.js App Router app rooted in `app/` with Tailwind config in `tailwind.config.ts`. Future AI backend will live here.
+- `apps/web/` is a Next.js App Router app rooted in `app/` with the Tailwind 4 theme in `app/globals.css`. Future AI backend will live here.
 
 ## Build, Test, and Development Commands
 

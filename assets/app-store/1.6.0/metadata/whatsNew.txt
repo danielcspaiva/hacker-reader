@@ -1,0 +1,10 @@
+Read without a connection, and pick up where you left off on your other devices.
+
+• Offline reading: feeds, stories you opened and your bookmarked threads open without a connection, comments included
+• iCloud sync for bookmarks, read history, mutes, blocked users and hidden posts. Turn it off in Settings
+• Choose which feed each Stories widget shows, and keep your bookmarks on the Home Screen with a new widget. The Stories widget now needs iOS 17
+• Comments appear in the same order as on Hacker News
+• On iPad, bookmark, share or collapse the open story from its own toolbar
+• A new switch turns off usage data
+
+Also fixed: the next-comment button getting stuck, links running together in comments, stories repeating while you scroll, and the list jumping when the app refreshes on its own. VoiceOver and large text work better in threads and forms.
