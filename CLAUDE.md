@@ -64,7 +64,7 @@ Home screen and lock screen widgets: **Stories** (`HNTopStoriesWidget`, category
 
 8. **Config**: plugin entries in `app.json`: `expo-widgets` (App Group `group.com.danielcspaiva.hnclient`, extension bundle id `com.danielcspaiva.hnclient.HackerReaderWidgets` kept so widgets already placed survive, kinds `HNTopStoriesWidget` and `HNBookmarksWidget`) and `./plugins/with-widget-self-refresh`.
 
-9. **Deep links**: story rows `hnclient://story/{id}`; Stories header/background `hnclient://feed/{category}` (route `app/(tabs)/feed/[category].tsx` sets the feed category and redirects to the feed); Bookmarks header/background `hnclient://bookmarks`; lock screen uses one `widgetURL`. All carry `source=widget&widgetKind=..&widgetSize=..` (plus `category=..` for Stories) for analytics.
+9. **Deep links**: story rows `hnclient://story/{id}`; Stories header/background `hnclient://feed/{category}` (route `app/(tabs)/feed/[category].tsx` sets the feed category and redirects to the feed); Bookmarks background `hnclient://bookmarks`; lock screen uses one `widgetURL`. All carry `source=widget&widgetKind=..&widgetSize=..` (plus `category=..` for Stories) for analytics.
 
 10. **Not carried over**: `widget_added` / `has_widget_installed` analytics (no `getCurrentConfigurations` in expo-widgets).
 

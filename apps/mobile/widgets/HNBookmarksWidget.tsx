@@ -30,7 +30,7 @@ import { widgetPalette, type WidgetColors } from "./palette";
 export type HNBookmarksProps = {
   /** The most recent bookmarks, newest first. */
   stories: WidgetStory[];
-  /** All bookmarks, for the header count. */
+  /** All bookmarks, for the count beside the logo. */
   total: number;
   updatedAt: number;
   palette: { light: WidgetColors; dark: WidgetColors };
@@ -68,7 +68,7 @@ const HNBookmarksWidget = (props: HNBookmarksProps, env: WidgetEnvironment) => {
   "widget";
 
   // Row counts as in the Top widget: as many as fit on the smallest widget of the family
-  // with every title squeezed to one line (measured: header 16, 1-line row 31, gap 7;
+  // with every title squeezed to one line (measured: brand 16, 1-line row 31, gap 7;
   // smallest content areas: large 313, medium 123); SwiftUI grows titles to their line
   // limit in layoutPriority order with the space that is left.
   const MEDIUM_ROWS = 2;
@@ -145,30 +145,20 @@ const HNBookmarksWidget = (props: HNBookmarksProps, env: WidgetEnvironment) => {
       </ZStack>
     );
 
-  const header = (
-    <HStack spacing={6} alignment="center">
-      {logoMark()}
+  // Bottom-right brand, as in the Stories widget.
+  const brand = (
+    <HStack spacing={5} alignment="center">
+      <Spacer />
       <Text
         modifiers={[
-          font({ size: 12, weight: "semibold" }),
-          foregroundStyle(ink),
+          font({ size: 10, weight: "medium" }),
+          foregroundStyle(faint),
           lineLimit(1),
         ]}
       >
-        Bookmarks
+        {isSample || isEmpty ? "Bookmarks" : "Bookmarks · " + total}
       </Text>
-      <Spacer />
-      {!isEmpty && total > 0 ? (
-        <Text
-          modifiers={[
-            font({ size: 11, weight: "medium" }),
-            foregroundStyle(faint),
-            lineLimit(1),
-          ]}
-        >
-          {String(total)}
-        </Text>
-      ) : null}
+      {logoMark()}
     </HStack>
   );
 
@@ -226,7 +216,6 @@ const HNBookmarksWidget = (props: HNBookmarksProps, env: WidgetEnvironment) => {
         alignment="leading"
         modifiers={[pinTop, ...bg, widgetURL(bookmarksUrl)]}
       >
-        {header}
         <VStack
           spacing={8}
           alignment="center"
@@ -251,6 +240,7 @@ const HNBookmarksWidget = (props: HNBookmarksProps, env: WidgetEnvironment) => {
             Bookmark stories to see them here
           </Text>
         </VStack>
+        {brand}
       </VStack>
     );
   }
@@ -262,7 +252,6 @@ const HNBookmarksWidget = (props: HNBookmarksProps, env: WidgetEnvironment) => {
       alignment="leading"
       modifiers={[pinTop, ...bg, widgetURL(bookmarksUrl)]}
     >
-      {header}
       <VStack
         spacing={0}
         alignment="leading"
@@ -272,7 +261,14 @@ const HNBookmarksWidget = (props: HNBookmarksProps, env: WidgetEnvironment) => {
         ]}
       >
         {rows.flatMap((s, i) => [
-          i > 0 ? <Spacer key={"gap" + s.id} minLength={7} /> : null,
+          // Capped, so a few bookmarks stay together at the top.
+          i > 0 ? (
+            <Spacer
+              key={"gap" + s.id}
+              minLength={7}
+              modifiers={[frame({ maxHeight: 14 })]}
+            />
+          ) : null,
           // Earlier bookmarks claim their second line first.
           <Link
             key={String(s.id)}
@@ -284,6 +280,7 @@ const HNBookmarksWidget = (props: HNBookmarksProps, env: WidgetEnvironment) => {
         ])}
         <Spacer minLength={0} />
       </VStack>
+      {brand}
     </VStack>
   );
 };

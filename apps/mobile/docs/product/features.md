@@ -103,7 +103,7 @@ Each story displays:
 
 ### Bookmarks widget
 
-- **Medium** (2 rows) and **Large** (7 rows): your most recent bookmarks with points, domain and age; tap a row to open the story, the header to open the Bookmarks tab
+- **Medium** (2 rows) and **Large** (7 rows): your most recent bookmarks with points, domain and age; tap a row to open the story, anywhere else to open the Bookmarks tab
 - Updates as soon as you bookmark or remove a story; with no bookmarks it shows "Bookmark stories to see them here"
 - Works offline from the last synced copy (points and comments can be stale); it does not refresh itself from the network
 
